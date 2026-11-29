@@ -29,7 +29,9 @@ const STOPWORDS = new Set(
   acho sinto senti preciso quero queria consigo consegui devia deveria falei falamos lembrei
   pensei estudando estudei aprendi coisa pessoa pessoas gente parte sobre durante enquanto
   daquele daquela daqueles daquelas naquele naquela deste desta disso nisso dele dela deles delas
-  nele nela neles nelas dificil facil grande pequeno`.split(/\s+/)
+  nele nela neles nelas dificil facil grande pequeno
+  pregacao pregacoes pregar pregando mensagem mensagens estudo estudos culto cultos ministracao
+  sermao tema topico licao ensinar ensino falar falando quero precisamos devemos vamos irmaos`.split(/\s+/)
 );
 
 /**
@@ -48,9 +50,26 @@ export function keywords(normalizedText: string, max = 10): string[] {
     .map(([w]) => w);
 }
 
-/** Radical simples: palavras longas perdem o final ("preocupado" → "preocupa") para pegar variações. */
+/**
+ * Finais comuns do português, do mais longo para o mais curto. Tirando o final, a palavra
+ * encontra a família dela: "adoração" e "adoradores" viram "ador"; "verdadeira", "verdad".
+ */
+const SUFFIXES = [
+  'amentos', 'imentos', 'amento', 'imento', 'idades', 'adoras', 'adores', 'mente',
+  'acoes', 'icoes', 'idade', 'ancia', 'encia', 'acao', 'icao', 'adora', 'ador',
+  'eiras', 'eiros', 'eira', 'eiro', 'osas', 'osos', 'ados', 'adas', 'idos', 'idas',
+  'ando', 'endo', 'indo', 'osa', 'oso', 'ado', 'ada', 'ido', 'ida',
+];
+
+/** Radical: palavras longas perdem o final ("preocupado" → "preocup") para pegar variações. */
 export function stem(word: string): string {
-  return word.length >= 7 ? word.slice(0, word.length - 2) : word;
+  if (word.length < 7) return word;
+  for (const suffix of SUFFIXES) {
+    if (word.endsWith(suffix) && word.length - suffix.length >= 4) {
+      return word.slice(0, word.length - suffix.length);
+    }
+  }
+  return word.slice(0, word.length - 2);
 }
 
 /**
