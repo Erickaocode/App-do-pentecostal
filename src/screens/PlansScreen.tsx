@@ -21,14 +21,9 @@ const PLANS: Plan[] = [
     id: 'base',
     name: 'Base',
     price: 'Gratuito',
-    tagline: 'Tudo para ler, anotar e pregar.',
+    tagline: 'Para ler, anotar e guardar versículos.',
     icon: 'leaf-outline',
-    features: [
-      'Bíblia completa, sem internet',
-      'Anotações e favoritos',
-      'Cronômetro de pregação',
-      'Versículos sugeridos no aparelho',
-    ],
+    features: ['Bíblia completa, sem internet', 'Anotações', 'Favoritos'],
   },
   {
     id: 'premium',
@@ -41,7 +36,7 @@ const PLANS: Plan[] = [
       'Tudo do plano Base',
       'Versículos sugeridos pelo EKS AI',
       'Busca de versículos pelo sentido',
-      'Sem anúncios e com novidades primeiro',
+      'Cronômetro de pregação',
     ],
   },
   {
