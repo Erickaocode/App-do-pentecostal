@@ -34,8 +34,8 @@ const PLANS: Plan[] = [
     highlight: true,
     features: [
       'Tudo do plano Base',
-      'Versículos sugeridos pelo EKS AI',
-      'Busca de versículos pelo sentido',
+      'Sugestões de versículos do EKS AI',
+      '15 sugestões por dia na nuvem',
       'Cronômetro de pregação',
     ],
   },

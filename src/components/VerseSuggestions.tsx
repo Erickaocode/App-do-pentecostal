@@ -3,10 +3,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
+import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
+import { usePlan } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
 import { EksBadge } from './EksLogo';
 import type { VerseWithBook } from '../db/bibleQueries';
+import { useUserDb } from '../db/UserDbProvider';
 import { suggestVerses, type SuggestionGroup } from '../suggest/suggestVerses';
 import type { ThemeColors } from '../theme';
 
@@ -46,6 +49,8 @@ export function VerseSuggestions({
   prepareAi,
 }: Props) {
   const db = useBibleDb();
+  const userDb = useUserDb();
+  const { plan } = usePlan();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [groups, setGroups] = useState<SuggestionGroup[]>([]);
@@ -76,7 +81,9 @@ export function VerseSuggestions({
       const found = await suggestVerses(db, text, { exclude });
       // Uma busca antiga que termina depois não pode substituir a mais recente.
       if (current !== request.current) return;
-      const engine = prepareAi ? await prepareAi() : null;
+      let engine = prepareAi ? await prepareAi() : null;
+      // A nuvem tem cota diária; acabou, fica só o motor do app, sem aviso.
+      if (engine?.kind === 'cloud' && !(await canUseCloudSuggestion(userDb, plan))) engine = null;
       if (current !== request.current) return;
       if (engine) {
         // As sugestões sem internet já aparecem; as da IA chegam depois, no topo.
@@ -88,6 +95,7 @@ export function VerseSuggestions({
         if (exclude) skip.add(`${exclude.bookAbbrev}:${exclude.chapter}:${exclude.verse}`);
         try {
           const items = await aiSuggestVerses(db, engine, text, skip);
+          if (engine.kind === 'cloud') recordCloudSuggestion(userDb);
           if (current !== request.current) return;
           if (items.length > 0) {
             setGroups([{ key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI', items }, ...found]);
