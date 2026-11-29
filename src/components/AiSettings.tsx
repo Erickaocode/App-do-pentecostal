@@ -40,7 +40,7 @@ const MODES: { mode: AiMode; label: string; icon: keyof typeof Ionicons.glyphMap
 
 const MODE_TEXT: Record<AiMode, string> = {
   cloud:
-    'Sem configurar nada. Quando você pede ajuda, o texto vai para o Google Gemini, o cérebro do EKS AI, só para gerar a resposta.',
+    'Sem configurar nada. Com internet, o EKS AI escreve esboços completos na nuvem. Sem internet, ele monta um esboço básico no próprio aparelho.',
   ollama: 'O EKS AI roda no seu computador com o Ollama. O texto não sai da sua rede.',
   off: 'Só o modo básico: sugestões e esboços montados no aparelho, sem internet.',
 };
@@ -87,8 +87,8 @@ export function AiSettings({
         : health.checking
           ? { color: EKS.gold, text: 'conectando...' }
           : health.model
-            ? { color: EKS.online, text: `online · ${health.model}` }
-            : { color: EKS.offline, text: 'sem conexão · usa o modo básico' };
+            ? { color: EKS.online, text: 'online' }
+            : { color: EKS.online, text: 'pronto' };
 
   const modes = MODES.filter((m) => m.mode !== 'cloud' || cloudAvailable);
 
