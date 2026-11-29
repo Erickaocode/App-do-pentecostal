@@ -18,7 +18,7 @@ export function ProLockedPanel({ onSeePlans }: Props) {
       <View style={styles.iconWrap}>
         <Ionicons name="diamond" size={22} color={colors.primary} />
       </View>
-      <Text style={styles.title}>Esboços de pregação no plano Pro</Text>
+      <Text style={styles.title}>Esboços de pregação no plano Colheita</Text>
       <Text style={styles.text}>
         O EKS AI monta o esboço completo a partir do seu tema: introdução, pontos com versículos,
         aplicação, conclusão e dicas para pregar.
@@ -27,7 +27,7 @@ export function ProLockedPanel({ onSeePlans }: Props) {
         onPress={onSeePlans}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Text style={styles.buttonText}>Conhecer o plano Pro</Text>
+        <Text style={styles.buttonText}>Conhecer o plano Colheita</Text>
       </Pressable>
     </View>
   );

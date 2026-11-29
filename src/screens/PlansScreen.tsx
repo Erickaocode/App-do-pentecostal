@@ -11,6 +11,8 @@ interface Plan {
   price: string;
   tagline: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /** Versículo que dá nome ao plano. */
+  verse: { text: string; ref: string };
   features: string[];
   highlight?: boolean;
 }
@@ -19,34 +21,37 @@ interface Plan {
 const PLANS: Plan[] = [
   {
     id: 'base',
-    name: 'Base',
+    name: 'Semente',
     price: 'Gratuito',
     tagline: 'Para ler, anotar e guardar versículos.',
     icon: 'leaf-outline',
+    verse: { text: 'A semente é a palavra de Deus.', ref: 'Lucas 8:11' },
     features: ['Bíblia completa, sem internet', 'Anotações', 'Favoritos'],
   },
   {
     id: 'premium',
-    name: 'Premium',
+    name: 'Árvore',
     price: 'Em breve',
     tagline: 'Para quem prega toda semana.',
-    icon: 'star-outline',
+    icon: 'flower-outline',
+    verse: { text: 'Será como uma árvore plantada junto a ribeiros de águas.', ref: 'Salmos 1:3' },
     highlight: true,
     features: [
-      'Tudo do plano Base',
+      'Tudo do plano Semente',
       'Sugestões de versículos do EKS AI',
-      '15 sugestões por dia na nuvem',
+      '6 sugestões por dia na nuvem',
       'Cronômetro de pregação',
     ],
   },
   {
     id: 'pro',
-    name: 'Pro',
+    name: 'Colheita',
     price: 'Em breve',
     tagline: 'Para pastores e ministérios.',
-    icon: 'diamond-outline',
+    icon: 'basket-outline',
+    verse: { text: 'A colheita é grande, porém os trabalhadores são poucos.', ref: 'Mateus 9:37' },
     features: [
-      'Tudo do plano Premium',
+      'Tudo do plano Árvore',
       'Sugestões do EKS AI sem limite',
       'Esboços de pregação do EKS AI',
       'EKS AI no seu estilo de pregar',
@@ -90,6 +95,10 @@ export function PlansScreen() {
               </View>
               <Text style={styles.price}>{plan.price}</Text>
             </View>
+
+            <Text style={styles.verse}>
+              “{plan.verse.text}” <Text style={styles.verseRef}>{plan.verse.ref}</Text>
+            </Text>
 
             <View style={styles.features}>
               {plan.features.map((feature) => (
@@ -172,6 +181,8 @@ function createStyles(colors: ThemeColors) {
     name: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
     tagline: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
     price: { fontSize: 15, fontWeight: '800', color: colors.primary },
+    verse: { fontSize: 13, lineHeight: 19, fontStyle: 'italic', color: colors.textSecondary },
+    verseRef: { fontStyle: 'normal', fontWeight: '700', color: colors.primary },
     features: { gap: 8 },
     feature: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     featureText: { flex: 1, fontSize: 14, color: colors.textPrimary },
