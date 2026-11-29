@@ -72,6 +72,12 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const db = useUserDb();
   const { colors } = useTheme();
   const { plan } = usePlan();
+  // Base: só a anotação. Premium: assistente de versículos, IA e cronômetro. Pro: tudo.
+  const isBase = plan === 'base';
+  const isPro = plan === 'pro';
+  const openPlans = useCallback(() => {
+    navigation.getParent<any>()?.navigate('AssinaturasTab', { screen: 'Plans' });
+  }, [navigation]);
   const styles = useMemo(() => createStyles(colors), [colors]);
   const containerRef = useRef<View>(null);
   const { inset: keyboardInset, keyboardVisible } = useKeyboardInset(containerRef);
@@ -365,20 +371,24 @@ export function NoteEditorScreen({ route, navigation }: Props) {
       title: isEditing ? 'Editar anotação' : 'Nova anotação',
       headerRight: () => (
         <View style={styles.headerActions}>
-          <Pressable
-            onPress={handleSuggestFromHeader}
-            hitSlop={10}
-            accessibilityLabel="Sugerir versículos"
-          >
-            <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
-          </Pressable>
-          <Pressable
-            onPress={() => setHolyricsOpen(true)}
-            hitSlop={10}
-            accessibilityLabel="Projetar no Holyrics"
-          >
-            <Ionicons name="tv-outline" size={22} color={colors.primary} />
-          </Pressable>
+          {!isBase ? (
+            <Pressable
+              onPress={handleSuggestFromHeader}
+              hitSlop={10}
+              accessibilityLabel="Sugerir versículos"
+            >
+              <Ionicons name="sparkles-outline" size={22} color={colors.primary} />
+            </Pressable>
+          ) : null}
+          {isPro ? (
+            <Pressable
+              onPress={() => setHolyricsOpen(true)}
+              hitSlop={10}
+              accessibilityLabel="Projetar no Holyrics"
+            >
+              <Ionicons name="tv-outline" size={22} color={colors.primary} />
+            </Pressable>
+          ) : null}
           {isEditing ? (
             <Pressable onPress={handleDelete} hitSlop={10} accessibilityLabel="Excluir anotação">
               <Ionicons name="trash-outline" size={22} color={colors.danger} />
@@ -387,7 +397,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
         </View>
       ),
     });
-  }, [navigation, isEditing, existingNote, colors, styles, assistantTab]);
+  }, [navigation, isEditing, existingNote, colors, styles, assistantTab, isBase, isPro]);
 
   const holyricsVerseRefs = useMemo(
     () =>
@@ -421,7 +431,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
 
   return (
     <View ref={containerRef} style={[styles.container, { paddingBottom: keyboardInset }]}>
-      <SermonTimerPanel />
+      {!isBase ? <SermonTimerPanel /> : null}
       <View style={[styles.header, sheetFullScreen && styles.gone]}>
         {verseRef ? (
           <View style={styles.verseBanner}>
@@ -467,6 +477,21 @@ export function NoteEditorScreen({ route, navigation }: Props) {
 
       {/* Assistente em gaveta: arrasta para baixo e ele vira uma barrinha. Com o teclado
           aberto some de vez. Fica montado (só escondido) para não perder o que já gerou. */}
+      {isBase ? (
+        <View style={[styles.baseBar, (editorFocused || noteKeyboard || formatPanelOpen) && styles.gone]}>
+          <Text style={[styles.baseStatus, saveStatus === 'error' && styles.saveStatusError]}>
+            {saveStatus === 'saving'
+              ? 'Salvando...'
+              : saveStatus === 'error'
+                ? 'Não foi possível salvar.'
+                : 'Salvo automaticamente no aparelho'}
+          </Text>
+          <Pressable onPress={openPlans} hitSlop={8} style={styles.baseUpgrade}>
+            <Ionicons name="diamond-outline" size={14} color={colors.primary} />
+            <Text style={styles.baseUpgradeText}>EKS AI nos planos</Text>
+          </Pressable>
+        </View>
+      ) : (
       <AssistantSheet
         open={assistantOpen}
         onOpenChange={setAssistantOpen}
@@ -520,9 +545,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
             label: 'Esboço',
             icon: 'list-outline',
             content: plan !== 'pro' ? (
-              <ProLockedPanel
-                onSeePlans={() => navigation.getParent<any>()?.navigate('AssinaturasTab', { screen: 'Plans' })}
-              />
+              <ProLockedPanel onSeePlans={openPlans} />
             ) : (
               <SermonOutlinePanel
                 noteTitle={title}
@@ -555,6 +578,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
           },
         ]}
       />
+      )}
 
       {/* Com a gaveta em tela cheia no celular, a barra de formatação só ocupa espaço. */}
       <View style={phoneSheet && styles.gone}>
@@ -567,7 +591,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
       </View>
 
       <HolyricsSheet
-        visible={holyricsOpen}
+        visible={isPro && holyricsOpen}
         onClose={() => setHolyricsOpen(false)}
         verseRefs={holyricsVerseRefs}
         selectedText={selectedText}
@@ -583,6 +607,20 @@ function createStyles(colors: ThemeColors) {
     header: { paddingHorizontal: 16, paddingTop: 12 },
     editorBox: { flex: 1, minHeight: 160 },
     gone: { display: 'none' },
+    baseBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    baseStatus: { flex: 1, fontSize: 12, color: colors.textSecondary },
+    baseUpgrade: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    baseUpgradeText: { fontSize: 12, fontWeight: '700', color: colors.primary },
     verseBanner: {
       backgroundColor: colors.surface,
       borderLeftWidth: 4,
