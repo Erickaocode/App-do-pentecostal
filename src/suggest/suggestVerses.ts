@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   getBooks,
+  getChapterVerses,
   getVersesByRefs,
   searchRelatedVerses,
   type VerseWithBook,
@@ -41,6 +42,7 @@ interface Topic {
 const MAX_TOPIC_GROUPS = 5;
 const MAX_REFERENCE_GROUPS = 2;
 const WORD_SUGGESTIONS = 3;
+const CHAPTER_SUGGESTIONS = 3;
 
 const booksCache = new WeakMap<SQLiteDatabase, Promise<BibleBook[]>>();
 function booksOf(db: SQLiteDatabase): Promise<BibleBook[]> {
@@ -89,11 +91,13 @@ function findTopics(padded: string): Topic[] {
     }
   }
 
+  const suppressed = new Set<string>();
   for (const person of people) {
     // O nome tem que ser a palavra inteira ("davi", não "david" nem "daviana").
     const found = positions(padded, person.names.map((name) => `${name} `));
     const hasCue = !person.cues || person.cues.some((cue) => padded.includes(` ${cue}`));
     if (found.size > 0 && hasCue) {
+      person.suppress?.forEach((name) => suppressed.add(`theme:${name}`));
       topics.push({
         key: `person:${person.name}`,
         kind: 'person',
@@ -107,7 +111,9 @@ function findTopics(padded: string): Topic[] {
   }
 
   // Mais citado primeiro; no empate, o que aparece antes na anotação.
-  return topics.sort((a, b) => b.hits - a.hits || a.firstAt - b.firstAt);
+  return topics
+    .filter((topic) => !suppressed.has(topic.key))
+    .sort((a, b) => b.hits - a.hits || a.firstAt - b.firstAt);
 }
 
 /** Cada palavra-chave vira um "conceito": ela mesma mais os sinônimos bíblicos dela. */
@@ -224,15 +230,43 @@ export async function suggestVerses(
     }
   }
 
+  // 2b. Capítulo citado sem versículo ("Salmos 23"): os versículos dele que mais combinam
+  //     com o que a pessoa escreveu; sem nada em comum, os primeiros do capítulo.
+  const chapterConcepts = concepts(ownText);
+  for (const ref of cited.filter((r) => r.verse === null).slice(0, MAX_REFERENCE_GROUPS)) {
+    const rows = await getChapterVerses(db, ref.bookAbbrev, ref.chapter).catch(() => []);
+    const name = bookName.get(ref.bookAbbrev) ?? ref.bookAbbrev;
+    const picked = rows
+      .map((row) => ({
+        verse: { ...row, book_name: name } as VerseWithBook,
+        score: matchedConcepts(row.text, chapterConcepts).length,
+      }))
+      .filter((c) => !used.has(refKey(c.verse.book_abbrev, c.verse.chapter, c.verse.verse)))
+      .sort((a, b) => b.score - a.score || a.verse.verse - b.verse.verse)
+      .slice(0, CHAPTER_SUGGESTIONS)
+      .sort((a, b) => a.verse.verse - b.verse.verse);
+    picked.forEach((c) => used.add(refKey(c.verse.book_abbrev, c.verse.chapter, c.verse.verse)));
+    if (picked.length > 0) {
+      groups.push({
+        key: `chapter:${ref.bookAbbrev}:${ref.chapter}`,
+        kind: 'reference',
+        title: `Destaques de ${name} ${ref.chapter}`,
+        items: picked.map((c) => ({ verse: c.verse })),
+      });
+    }
+  }
+
   // 3. Busca por palavras, só quando os assuntos encontrados são poucos: ela não entende
   //    o sentido, e com o assunto já claro mais atrapalha do que ajuda. Usa só o que a
   //    pessoa escreveu, e só entram versículos com 2 ou mais palavras em comum (senão
   //    "emprego" traria "o empregado foge").
-  const conceptList = concepts(ownText);
+  const conceptList = chapterConcepts;
   if (topicGroups < 3 && conceptList.length > 0) {
     const terms = [...new Set(conceptList.flatMap((c) => c.terms))].slice(0, 20);
     const candidates = await searchRelatedVerses(db, terms, 40).catch(() => []);
-    const minMatches = conceptList.length >= 2 ? 2 : 1;
+    // Com um assunto já encontrado, a busca só entra com versículos bem parecidos (3 palavras).
+    const minMatches =
+      topicGroups > 0 ? Math.min(3, conceptList.length) : conceptList.length >= 2 ? 2 : 1;
     const ranked = candidates
       .map((verse, rank) => ({ verse, rank, matched: matchedConcepts(verse.text, conceptList) }))
       .filter(
