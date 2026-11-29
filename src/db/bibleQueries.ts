@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { dailyVerses } from '../data/dailyVerses';
-import { stem, toFtsQuery } from '../suggest/text';
+import { normalize, stem, toFtsQuery } from '../suggest/text';
 import { dayNumber } from '../utils/dates';
 import type { BibleBook, BibleVerse } from '../types';
 
@@ -120,26 +120,41 @@ export async function searchRelatedVerses(
   return searchRelatedVersesByLike(db, words, limit);
 }
 
+/** A Bíblia inteira na memória, já sem acentos, para a busca sem FTS5 (versão web). */
+const plainBibles = new WeakMap<SQLiteDatabase, Promise<{ verse: VerseWithBook; plain: string }[]>>();
+function plainBible(db: SQLiteDatabase) {
+  let promise = plainBibles.get(db);
+  if (!promise) {
+    promise = db
+      .getAllAsync<VerseWithBook>(VERSE_WITH_BOOK)
+      .then((rows) => rows.map((verse) => ({ verse, plain: ` ${normalize(verse.text)} ` })));
+    plainBibles.set(db, promise);
+    promise.catch(() => plainBibles.delete(db));
+  }
+  return promise;
+}
+
 /**
- * Plano B sem FTS5: procura cada radical com LIKE e soma pontos por versículo. Palavras
- * raras valem mais que as comuns, como no ranqueamento da busca de texto completo.
+ * Plano B sem FTS5: procura na Bíblia inteira, sem acentos, do mesmo jeito que o índice
+ * do celular (palavras longas pelo radical, curtas exatas). Palavras raras valem mais.
  */
 async function searchRelatedVersesByLike(
   db: SQLiteDatabase,
   words: string[],
   limit: number
 ): Promise<VerseWithBook[]> {
+  const bible = await plainBible(db);
+  const total = bible.length || 1;
   const scores = new Map<number, { verse: VerseWithBook; score: number }>();
-  for (const word of words.slice(0, 6)) {
-    const rows = await db.getAllAsync<VerseWithBook>(
-      `${VERSE_WITH_BOOK} WHERE v.text LIKE ? LIMIT 500`,
-      `%${stem(word)}%`
-    );
-    const weight = 1 / Math.log(2 + rows.length);
-    for (const row of rows) {
-      const entry = scores.get(row.id);
+  for (const word of words) {
+    const needle = word.length >= 7 ? ` ${stem(word)}` : ` ${word} `;
+    const hits = bible.filter((entry) => entry.plain.includes(needle));
+    if (hits.length === 0) continue;
+    const weight = Math.log(1 + total / hits.length);
+    for (const { verse } of hits) {
+      const entry = scores.get(verse.id);
       if (entry) entry.score += weight;
-      else scores.set(row.id, { verse: row, score: weight });
+      else scores.set(verse.id, { verse, score: weight });
     }
   }
   return [...scores.values()]
