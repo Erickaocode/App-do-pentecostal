@@ -101,8 +101,8 @@ export function SermonOutlinePanel({
         )}
         <Text style={[styles.modeText, !!engine && styles.modeTextOn]} numberOfLines={2}>
           {engine
-            ? `IA ativa: ${engineLabel(engine)}`
-            : 'Modo básico, sem internet. Toque para ligar o EKS AI e ter esboços completos.'}
+            ? `${engineLabel(engine)} · online: esboço completo; offline: esboço básico`
+            : 'EKS AI desligado: esboço básico no aparelho. Toque para ligar.'}
         </Text>
       </Pressable>
 
@@ -245,12 +245,6 @@ export function SermonOutlinePanel({
               {inserted ? 'Inserido na anotação' : 'Inserir esboço na anotação'}
             </Text>
           </Pressable>
-          {outline.source === 'offline' ? (
-            <Text style={styles.hint}>
-              Esboço básico: um ponto de partida. Com o EKS AI ligado, ele escreve o estudo e as
-              explicações próprias para o seu tema.
-            </Text>
-          ) : null}
         </View>
       ) : null}
     </View>

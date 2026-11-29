@@ -269,12 +269,9 @@ export async function generateOutline(
   if (engine) {
     try {
       return { outline: await aiOutline(db, engine, req) };
-    } catch (error) {
-      const outline = await offlineOutline(db, req);
-      return {
-        outline,
-        warning: `${(error as Error).message || 'O EKS AI não respondeu.'} Montamos um esboço básico no lugar.`,
-      };
+    } catch {
+      // Sem aviso: se a nuvem não responder, o esboço do aparelho entra em silêncio.
+      return { outline: await offlineOutline(db, req) };
     }
   }
   return { outline: await offlineOutline(db, req) };
@@ -322,8 +319,6 @@ export function paragraphs(text: string): string[] {
 }
 
 /** Assinatura do esboço: deixa claro que foi o EKS AI que escreveu. */
-export function outlineSignature(outline: SermonOutline): string {
-  return outline.source === 'ai'
-    ? 'Esboço gerado pelo EKS AI'
-    : 'Esboço básico do EKS AI (modo sem internet)';
+export function outlineSignature(_outline: SermonOutline): string {
+  return 'Esboço gerado pelo EKS AI';
 }

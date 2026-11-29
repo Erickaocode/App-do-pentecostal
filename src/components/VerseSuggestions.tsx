@@ -50,7 +50,6 @@ export function VerseSuggestions({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [groups, setGroups] = useState<SuggestionGroup[]>([]);
   const [loading, setLoading] = useState(false);
-  const [aiNote, setAiNote] = useState<string | null>(null);
   // Texto usado na última busca: se a pessoa continuar escrevendo, o botão oferece atualizar.
   const [searchedText, setSearchedText] = useState<string | null>(null);
   const request = useRef(0);
@@ -77,7 +76,6 @@ export function VerseSuggestions({
       const found = await suggestVerses(db, text, { exclude });
       // Uma busca antiga que termina depois não pode substituir a mais recente.
       if (current !== request.current) return;
-      setAiNote(null);
       const engine = prepareAi ? await prepareAi() : null;
       if (current !== request.current) return;
       if (engine) {
@@ -94,10 +92,8 @@ export function VerseSuggestions({
           if (items.length > 0) {
             setGroups([{ key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI', items }, ...found]);
           }
-        } catch (error) {
-          if (current === request.current) {
-            setAiNote((error as Error).message || 'O EKS AI não respondeu agora.');
-          }
+        } catch {
+          // Sem aviso: ficam as sugestões feitas no aparelho.
         }
         return;
       }
@@ -163,7 +159,6 @@ export function VerseSuggestions({
         </Pressable>
       ) : null}
 
-      {aiNote ? <Text style={styles.aiNote}>IA: {aiNote}</Text> : null}
 
       {searched && !loading && visible.length === 0 ? (
         <Text style={styles.hint}>
@@ -211,7 +206,6 @@ export function VerseSuggestions({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: { gap: 10 },
-    aiNote: { fontSize: 12, color: colors.danger, lineHeight: 17 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     title: {
       flex: 1,
