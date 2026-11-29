@@ -47,6 +47,7 @@ const PLANS: Plan[] = [
     icon: 'diamond-outline',
     features: [
       'Tudo do plano Premium',
+      'Sugestões do EKS AI sem limite',
       'Esboços de pregação do EKS AI',
       'EKS AI no seu estilo de pregar',
       'Integração com o Holyrics',
