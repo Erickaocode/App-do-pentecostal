@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { usePlan, type PlanId } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
-
-type PlanId = 'base' | 'premium' | 'pro';
 
 interface Plan {
   id: PlanId;
@@ -28,7 +27,7 @@ const PLANS: Plan[] = [
       'Bíblia completa, sem internet',
       'Anotações e favoritos',
       'Cronômetro de pregação',
-      'Esboços básicos do EKS AI',
+      'Versículos sugeridos no aparelho',
     ],
   },
   {
@@ -40,9 +39,9 @@ const PLANS: Plan[] = [
     highlight: true,
     features: [
       'Tudo do plano Base',
-      'Esboços completos do EKS AI',
-      'Versículos sugeridos pelo sentido',
-      'EKS AI no seu estilo de pregar',
+      'Versículos sugeridos pelo EKS AI',
+      'Busca de versículos pelo sentido',
+      'Sem anúncios e com novidades primeiro',
     ],
   },
   {
@@ -53,7 +52,8 @@ const PLANS: Plan[] = [
     icon: 'diamond-outline',
     features: [
       'Tudo do plano Premium',
-      'Uso do EKS AI sem limite',
+      'Esboços de pregação do EKS AI',
+      'EKS AI no seu estilo de pregar',
       'Integração com o Holyrics',
       'Suporte prioritário',
     ],
@@ -63,12 +63,16 @@ const PLANS: Plan[] = [
 export function PlansScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  // Por enquanto todos estão no Base; a cobrança entra depois.
-  const [current] = useState<PlanId>('base');
+  const { plan: current, setPlan } = usePlan();
+  // Ainda não há cobrança: na versão de desenvolvimento, os botões trocam o plano para testar.
+  const testMode = __DEV__;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.intro}>Escolha o plano que acompanha o seu ministério.</Text>
+      {testMode ? (
+        <Text style={styles.testNote}>Modo de teste: toque em um plano para usá-lo sem pagar.</Text>
+      ) : null}
 
       {PLANS.map((plan) => {
         const isCurrent = plan.id === current;
@@ -101,7 +105,8 @@ export function PlansScreen() {
             </View>
 
             <Pressable
-              disabled={isCurrent || plan.price === 'Em breve'}
+              disabled={isCurrent || (!testMode && plan.price === 'Em breve')}
+              onPress={() => setPlan(plan.id as PlanId)}
               style={({ pressed }) => [
                 styles.button,
                 plan.highlight && !isCurrent && styles.buttonPrimary,
@@ -111,7 +116,13 @@ export function PlansScreen() {
               <Text
                 style={[styles.buttonText, plan.highlight && !isCurrent && styles.buttonTextPrimary]}
               >
-                {isCurrent ? 'Seu plano atual' : plan.price === 'Em breve' ? 'Em breve' : 'Assinar'}
+                {isCurrent
+                  ? 'Seu plano atual'
+                  : testMode
+                    ? 'Usar este plano (teste)'
+                    : plan.price === 'Em breve'
+                      ? 'Em breve'
+                      : 'Assinar'}
               </Text>
             </Pressable>
           </View>
@@ -126,6 +137,14 @@ function createStyles(colors: ThemeColors) {
     container: { flex: 1, backgroundColor: colors.background },
     content: { padding: 16, gap: 14, paddingBottom: 32 },
     intro: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
+    testNote: {
+      fontSize: 12,
+      color: colors.accent,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 10,
+      padding: 10,
+      overflow: 'hidden',
+    },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,
