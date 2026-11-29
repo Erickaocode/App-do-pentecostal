@@ -45,7 +45,7 @@ export const themes: Theme[] = [
   },
   {
     name: 'Gratidão',
-    triggers: ['grat', 'agradec', 'obrigad', 'bencao', 'abencoa'],
+    triggers: ['grat', 'agradec', 'obrigad', 'bencao', 'abencoa', 'acao de gracas', 'dar gracas', 'damos gracas'],
     verses: [['1Ts', 5, 18], ['Sl', 100, 4], ['Sl', 103, 2], ['Cl', 3, 17], ['Sl', 118, 1]],
   },
   {
@@ -75,7 +75,7 @@ export const themes: Theme[] = [
   },
   {
     name: 'Família e filhos',
-    triggers: ['famil', 'filho', 'filha', 'pais', 'mae', 'pai ', 'irmao', 'irma ', 'crianc'],
+    triggers: ['famil', 'filho', 'filha', 'pais', 'mae', 'pai ', 'irmao ', 'irma ', 'crianc'],
     verses: [['Js', 24, 15], ['Pv', 22, 6], ['Ef', 6, 1], ['Sl', 127, 3], ['At', 16, 31]],
   },
   {
@@ -110,17 +110,17 @@ export const themes: Theme[] = [
   },
   {
     name: 'Oração',
-    triggers: ['oracao', 'orar', 'orei', 'clamar', 'clamor', 'interced', 'jejum'],
+    triggers: ['oracao', 'orar', 'orei', 'orando', 'clamar', 'clamor', 'interced'],
     verses: [['Jr', 33, 3], ['Mt', 7, 7], ['1Ts', 5, 17], ['Fp', 4, 6], ['Tg', 5, 16]],
   },
   {
     name: 'Espírito Santo, batismo e Pentecostes',
-    triggers: ['espirito santo', 'pentecost', 'batismo', 'batiza', 'linguas', 'unca', 'avivament', 'fogo'],
+    triggers: ['espirito santo', 'pentecost', 'batismo', 'batiza', 'linguas', 'uncao', 'fogo'],
     verses: [['At', 2, 4], ['At', 1, 8], ['Jl', 2, 28], ['Jo', 14, 26], ['Gl', 5, 22]],
   },
   {
     name: 'Dons espirituais e ministério',
-    triggers: ['dons', 'dom ', 'ministeri', 'chamado', 'profeci', 'louvor', 'adora'],
+    triggers: ['dons', 'dom ', 'ministeri', 'meu chamado', 'chamado de deus', 'chamado ministerial', 'profeci'],
     verses: [['1Co', 12, 7], ['Rm', 12, 6], ['1Pe', 4, 10], ['Sl', 150, 6], ['Jo', 4, 24]],
   },
   {
@@ -155,7 +155,7 @@ export const themes: Theme[] = [
   },
   {
     name: 'Evangelismo e missão',
-    triggers: ['evangel', 'pregar', 'missao', 'missoes', 'testemunh', 'almas'],
+    triggers: ['evangel', 'pregar o evangelho', 'missao', 'missoes', 'missionari', 'testemunh', 'almas', 'grande comissao'],
     verses: [['Mc', 16, 15], ['Mt', 28, 19], ['Rm', 1, 16], ['At', 1, 8], ['Mt', 5, 16]],
   },
   {
@@ -175,12 +175,92 @@ export const themes: Theme[] = [
   },
   {
     name: 'Generosidade e dízimo',
-    triggers: ['dizimo', 'oferta', 'generos', 'doar', 'ajudar', 'contribu'],
+    triggers: ['dizimo', 'oferta', 'generos', 'doar', 'ajudar', 'contribuic', 'contribuir com'],
     verses: [['Ml', 3, 10], ['2Co', 9, 7], ['At', 20, 35], ['Pv', 11, 25], ['Lc', 6, 38]],
   },
   {
     name: 'Paz',
     triggers: ['paz', 'calma', 'tranquil', 'descans', 'sossego'],
     verses: [['Jo', 14, 27], ['Fp', 4, 7], ['Is', 26, 3], ['Sl', 4, 8], ['Mt', 11, 29]],
+  },
+  {
+    name: 'Volta de Jesus e arrebatamento',
+    triggers: ['volta de jesus', 'volta de cristo', 'volta do senhor', 'segunda vinda', 'vinda de jesus', 'vinda do senhor', 'arrebata', 'fim dos tempos', 'ultimos dias', 'ultimos tempos', 'apocalip', 'maranata', 'escatolog'],
+    verses: [['1Ts', 4, 16], ['Jo', 14, 3], ['At', 1, 11], ['Mt', 24, 44], ['Ap', 22, 12], ['Tt', 2, 13]],
+  },
+  {
+    name: 'Santidade e consagração',
+    triggers: ['santidade', 'santific', 'santa vida', 'vida santa', 'separac', 'separad', 'consagr', 'pureza', 'mundanis', 'do mundo'],
+    verses: [['1Pe', 1, 16], ['Hb', 12, 14], ['Rm', 12, 1], ['Rm', 12, 2], ['2Co', 6, 17], ['1Ts', 4, 7]],
+  },
+  {
+    name: 'Jejum',
+    triggers: ['jejum', 'jejua', 'jejue', 'jejuns'],
+    verses: [['Is', 58, 6], ['Mt', 6, 17], ['Jl', 2, 12], ['At', 13, 2], ['Mt', 6, 16]],
+  },
+  {
+    name: 'Adoração e louvor',
+    triggers: ['adora', 'louvor', 'louva', 'louve', 'cantar', 'cantico', 'hino', 'exalta', 'glorific', 'aleluia'],
+    verses: [['Jo', 4, 24], ['Sl', 150, 6], ['Sl', 100, 4], ['Hb', 13, 15], ['Sl', 95, 6], ['Sl', 34, 1]],
+  },
+  {
+    name: 'Graça e misericórdia',
+    triggers: ['graca ', 'graca de deus', 'misericord', 'sem merecer', 'nao merec', 'imerecid', 'favor de deus'],
+    verses: [['Ef', 2, 8], ['2Co', 12, 9], ['Tt', 2, 11], ['Lm', 3, 22], ['Hb', 4, 16], ['Rm', 5, 20]],
+  },
+  {
+    name: 'Cruz e ressurreição',
+    triggers: ['cruz', 'crucific', 'calvario', 'sangue de jesus', 'sangue de cristo', 'ressurrei', 'ressuscit', 'pascoa', 'tumulo vazio', 'sepulcro', 'sacrificio de jesus'],
+    verses: [['Rm', 5, 8], ['1Pe', 2, 24], ['Gl', 2, 20], ['Mt', 28, 6], ['1Co', 15, 4], ['Is', 53, 5]],
+  },
+  {
+    name: 'Avivamento',
+    triggers: ['avivament', 'aviva', 'reaviv', 'despertamento', 'fogo novo', 'mover de deus', 'renovo', 'esfria', 'esfriou'],
+    verses: [['Hc', 3, 2], ['2Cr', 7, 14], ['Sl', 85, 6], ['At', 3, 19], ['Is', 44, 3]],
+  },
+  {
+    name: 'Obediência',
+    triggers: ['obedec', 'obedien', 'desobed', 'submiss', 'fazer a vontade', 'vontade de deus', 'praticar a palavra'],
+    verses: [['1Sm', 15, 22], ['Jo', 14, 15], ['Tg', 1, 22], ['At', 5, 29], ['Dt', 28, 1]],
+  },
+  {
+    name: 'Palavra de Deus',
+    triggers: ['palavra de deus', 'palavra do senhor', 'escritura', 'lampada', 'meditar', 'medita', 'ler a biblia', 'leitura da biblia'],
+    verses: [['Sl', 119, 105], ['2Tm', 3, 16], ['Hb', 4, 12], ['Js', 1, 8], ['Mt', 4, 4], ['Is', 40, 8]],
+  },
+  {
+    name: 'Inveja e comparação',
+    triggers: ['invej', 'compar', 'cobic', 'ciume', 'sucesso dos outros', 'vida dos outros'],
+    verses: [['Pv', 14, 30], ['Tg', 3, 16], ['Gl', 5, 26], ['Gl', 6, 4], ['Sl', 37, 1]],
+  },
+  {
+    name: 'Unidade e comunhão',
+    triggers: ['unidade', 'comunhao', 'uniao da igreja', 'igreja unida', 'juntos', 'irmaos em cristo', 'congregar', 'corpo de cristo'],
+    verses: [['Sl', 133, 1], ['Jo', 17, 21], ['Ef', 4, 3], ['At', 2, 42], ['Hb', 10, 25], ['1Co', 12, 27]],
+  },
+  {
+    name: 'Língua e palavras',
+    triggers: ['lingua ', 'fofoc', 'falar mal', 'calunia', 'mentir', 'mentira', 'murmur', 'reclam', 'palavras que ferem', 'palavrao', 'xingar'],
+    verses: [['Tg', 3, 5], ['Pv', 18, 21], ['Ef', 4, 29], ['Pv', 15, 1], ['Sl', 141, 3]],
+  },
+  {
+    name: 'Milagres e sinais',
+    triggers: ['milagre', 'sinais', 'prodigio', 'maravilha', 'impossivel', 'sobrenatural'],
+    verses: [['Jr', 32, 27], ['Lc', 1, 37], ['Mc', 16, 17], ['Hb', 13, 8], ['Jo', 14, 12], ['Mc', 9, 23]],
+  },
+  {
+    name: 'Restauração e volta para Deus',
+    triggers: ['desvi', 'afastou', 'afastad', 'voltar para deus', 'voltar pra deus', 'voltar para a igreja', 'restaur', 'reconcilia', 'longe de deus', 'esfriei'],
+    verses: [['Lc', 15, 20], ['Jl', 2, 25], ['Jr', 3, 22], ['Sl', 51, 12], ['Ml', 3, 7]],
+  },
+  {
+    name: 'Céu e vida eterna',
+    triggers: ['ceu ', 'vida eterna', 'eternidade', 'paraiso', 'morada eterna', 'nova jerusalem', 'reino dos ceus'],
+    verses: [['Jo', 14, 2], ['1Co', 2, 9], ['Fp', 3, 20], ['Rm', 6, 23], ['Ap', 21, 4]],
+  },
+  {
+    name: 'Liderança e serviço',
+    triggers: ['lider', 'servir', 'servo ', 'obreiro', 'diacon', 'presbiter', 'pastorear', 'voluntari'],
+    verses: [['Mc', 10, 45], ['1Pe', 5, 2], ['Gl', 5, 13], ['Jo', 13, 14], ['1Co', 15, 58]],
   },
 ];
