@@ -10,6 +10,8 @@ export interface Person {
   names: string[];
   cues?: string[];
   verses: [book: string, chapter: number, verse: number][];
+  /** Temas que a história puxa por engano ("filho pródigo" não é sobre criar filhos). */
+  suppress?: string[];
 }
 
 export const people: Person[] = [
@@ -154,5 +156,103 @@ export const people: Person[] = [
     name: 'Sadraque, Mesaque e Abede-Nego',
     names: ['sadraque', 'mesaque', 'abede', 'abednego'],
     verses: [['Dn', 3, 17], ['Dn', 3, 18], ['Is', 43, 2]],
+  },
+  {
+    name: 'Isaque',
+    names: ['isaque'],
+    verses: [['Gn', 21, 2], ['Gn', 26, 12], ['Gn', 26, 22], ['Hb', 11, 20]],
+  },
+  {
+    name: 'Ana, mãe de Samuel',
+    names: ['ana'],
+    cues: ['samuel', 'esteril', 'templo', 'penina', 'elcana', 'voto', 'silo', 'orava', 'orando', 'chorava'],
+    verses: [['1Sm', 1, 27], ['1Sm', 1, 10], ['1Sm', 1, 20], ['1Sm', 2, 1]],
+    suppress: ['Família e filhos'],
+  },
+  {
+    name: 'A mulher samaritana',
+    names: ['samaritana'],
+    verses: [['Jo', 4, 14], ['Jo', 4, 24], ['Jo', 4, 29], ['Jo', 4, 39]],
+    suppress: ['Casamento e relacionamento'],
+  },
+  {
+    name: 'O filho pródigo',
+    names: ['prodigo'],
+    verses: [['Lc', 15, 20], ['Lc', 15, 18], ['Lc', 15, 24], ['Lc', 15, 32]],
+    suppress: ['Família e filhos'],
+  },
+  {
+    name: 'O bom samaritano',
+    names: ['samaritano'],
+    cues: ['bom samaritano', 'proximo', 'parabola', 'caido', 'levita', 'sacerdote', 'jerico'],
+    verses: [['Lc', 10, 33], ['Lc', 10, 27], ['Lc', 10, 36], ['Lc', 10, 37]],
+  },
+  {
+    name: 'Jeremias',
+    names: ['jeremias'],
+    cues: ['profeta', 'oleiro', 'barro', 'vaso', 'chorao', 'chamado', 'jovem', 'menino'],
+    verses: [['Jr', 1, 5], ['Jr', 18, 6], ['Jr', 1, 7], ['Jr', 29, 11]],
+  },
+  {
+    name: 'Isaías',
+    names: ['isaias'],
+    cues: ['profeta', 'serafim', 'serafins', 'brasa', 'visao', 'eis me', 'envia me', 'labios'],
+    verses: [['Is', 6, 8], ['Is', 6, 5], ['Is', 6, 1], ['Is', 6, 7]],
+  },
+  {
+    name: 'Ezequiel',
+    names: ['ezequiel'],
+    cues: ['ossos', 'vale', 'profeta', 'profetiza', 'sequidao', 'coracao de pedra'],
+    verses: [['Ez', 37, 4], ['Ez', 37, 5], ['Ez', 37, 10], ['Ez', 36, 26]],
+  },
+  {
+    name: 'Eliseu',
+    names: ['eliseu'],
+    cues: ['elias', 'porcao dobrada', 'profeta', 'manto', 'sunamita', 'naama', 'azeite', 'carros de fogo'],
+    verses: [['2Rs', 2, 9], ['2Rs', 6, 16], ['2Rs', 6, 17], ['2Rs', 2, 14]],
+  },
+  {
+    name: 'João Batista',
+    names: ['batista'],
+    cues: ['joao', 'deserto', 'jordao', 'gafanhoto', 'arrependei', 'precursor', 'batizou', 'cordeiro'],
+    verses: [['Jo', 3, 30], ['Jo', 1, 29], ['Mt', 3, 2], ['Mt', 3, 11]],
+  },
+  {
+    name: 'Tomé',
+    names: ['tome'],
+    cues: ['duvid', 'chagas', 'ver para crer', 'discipulo', 'apostolo', 'senhor meu', 'ressuscit'],
+    verses: [['Jo', 20, 27], ['Jo', 20, 28], ['Jo', 20, 29], ['Jo', 14, 6]],
+  },
+  {
+    name: 'Marta e Maria',
+    names: ['marta'],
+    verses: [['Lc', 10, 41], ['Lc', 10, 42], ['Lc', 10, 39], ['Jo', 11, 27]],
+  },
+  {
+    name: 'Calebe',
+    names: ['calebe'],
+    verses: [['Nm', 14, 24], ['Js', 14, 12], ['Nm', 13, 30], ['Js', 14, 11]],
+  },
+  {
+    name: 'Débora',
+    names: ['debora'],
+    cues: ['juiza', 'baraque', 'sisera', 'profetisa', 'juizes', 'israel', 'mulher de deus'],
+    verses: [['Jz', 4, 14], ['Jz', 4, 4], ['Jz', 5, 31], ['Jz', 4, 9]],
+  },
+  {
+    name: 'Raabe',
+    names: ['raabe'],
+    verses: [['Js', 2, 11], ['Hb', 11, 31], ['Js', 6, 25], ['Tg', 2, 25]],
+  },
+  {
+    name: 'Bartimeu',
+    names: ['bartimeu'],
+    verses: [['Mc', 10, 47], ['Mc', 10, 52], ['Mc', 10, 51], ['Mc', 10, 49]],
+  },
+  {
+    name: 'Timóteo',
+    names: ['timoteo'],
+    cues: ['jovem', 'discipulo', 'loide', 'eunice', 'avo', 'filho na fe', 'mocidade'],
+    verses: [['1Tm', 4, 12], ['2Tm', 1, 5], ['2Tm', 2, 15], ['2Tm', 1, 6]],
   },
 ];
