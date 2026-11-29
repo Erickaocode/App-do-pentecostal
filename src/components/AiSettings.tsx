@@ -47,7 +47,7 @@ const MODE_TEXT: Record<AiMode, string> = {
 
 const SKILLS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
   { icon: 'book-outline', label: 'Versículos pelo sentido' },
-  { icon: 'list-outline', label: 'Esboços de pregação' },
+  { icon: 'list-outline', label: 'Esboços de pregação (Pro)' },
   { icon: 'person-outline', label: 'No seu estilo' },
 ];
 

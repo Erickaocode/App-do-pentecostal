@@ -32,7 +32,9 @@ import RichNoteEditor, {
   type EditorFormats,
   type RichNoteEditorRef,
 } from '../components/RichNoteEditor';
+import { ProLockedPanel } from '../components/ProLockedPanel';
 import { SermonOutlinePanel } from '../components/SermonOutlinePanel';
+import { usePlan } from '../context/PlanContext';
 import { SermonTimerPanel } from '../components/SermonTimerPanel';
 import { findVerseReferences } from '../holyrics/client';
 import { VerseSuggestions } from '../components/VerseSuggestions';
@@ -69,6 +71,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const { noteId, prefill } = route.params ?? {};
   const db = useUserDb();
   const { colors } = useTheme();
+  const { plan } = usePlan();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const containerRef = useRef<View>(null);
   const { inset: keyboardInset, keyboardVisible } = useKeyboardInset(containerRef);
@@ -516,7 +519,11 @@ export function NoteEditorScreen({ route, navigation }: Props) {
             key: 'outline',
             label: 'Esboço',
             icon: 'list-outline',
-            content: (
+            content: plan !== 'pro' ? (
+              <ProLockedPanel
+                onSeePlans={() => navigation.getParent<any>()?.navigate('AssinaturasTab', { screen: 'Plans' })}
+              />
+            ) : (
               <SermonOutlinePanel
                 noteTitle={title}
                 noteText={withoutCitations(plain)}
