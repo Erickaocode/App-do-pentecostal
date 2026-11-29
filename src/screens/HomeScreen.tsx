@@ -204,7 +204,7 @@ export function HomeScreen({ navigation }: Props) {
     {
       icon: 'heart-outline' as const,
       label: 'Favoritos',
-      onPress: () => navigation.getParent<any>()?.navigate('FavoritosTab', { screen: 'FavoritesList' }),
+      onPress: () => navigation.navigate('FavoritesList'),
     },
   ];
 

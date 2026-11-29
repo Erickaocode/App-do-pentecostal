@@ -2,6 +2,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type HomeStackParamList = {
   Home: undefined;
+  FavoritesList: undefined;
 };
 
 export type BibleStackParamList = {
@@ -24,13 +25,13 @@ export type NotesStackParamList = {
   };
 };
 
-export type FavoritesStackParamList = {
-  FavoritesList: undefined;
+export type PlansStackParamList = {
+  Plans: undefined;
 };
 
 export type RootTabParamList = {
   InicioTab: NavigatorScreenParams<HomeStackParamList>;
   BibliaTab: NavigatorScreenParams<BibleStackParamList>;
   AnotacoesTab: NavigatorScreenParams<NotesStackParamList>;
-  FavoritosTab: NavigatorScreenParams<FavoritesStackParamList>;
+  AssinaturasTab: NavigatorScreenParams<PlansStackParamList>;
 };

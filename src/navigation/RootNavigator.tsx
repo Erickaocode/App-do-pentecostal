@@ -8,22 +8,23 @@ import { FavoritesListScreen } from '../screens/FavoritesListScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { NoteEditorScreen } from '../screens/NoteEditorScreen';
 import { NotesListScreen } from '../screens/NotesListScreen';
+import { PlansScreen } from '../screens/PlansScreen';
 import { ReadingScreen } from '../screens/ReadingScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { useTheme } from '../context/ThemeContext';
 import { useKeyboardOpen } from '../hooks/useKeyboardInset';
 import type {
   BibleStackParamList,
-  FavoritesStackParamList,
   HomeStackParamList,
   NotesStackParamList,
+  PlansStackParamList,
   RootTabParamList,
 } from './types';
 
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const BibleStack = createNativeStackNavigator<BibleStackParamList>();
 const NotesStack = createNativeStackNavigator<NotesStackParamList>();
-const FavoritesStack = createNativeStackNavigator<FavoritesStackParamList>();
+const PlansStack = createNativeStackNavigator<PlansStackParamList>();
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 /** Opções de cabeçalho compartilhadas pelas pilhas, recriadas só quando o tema muda. */
@@ -43,9 +44,15 @@ function useStackScreenOptions() {
 const renderVersionPicker = () => <VersionPicker />;
 
 function HomeStackNavigator() {
+  const stackScreenOptions = useStackScreenOptions();
   return (
-    <HomeStack.Navigator screenOptions={{ headerShown: false }}>
-      <HomeStack.Screen name="Home" component={HomeScreen} />
+    <HomeStack.Navigator screenOptions={stackScreenOptions}>
+      <HomeStack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
+      <HomeStack.Screen
+        name="FavoritesList"
+        component={FavoritesListScreen}
+        options={{ title: 'Favoritos' }}
+      />
     </HomeStack.Navigator>
   );
 }
@@ -83,16 +90,12 @@ function NotesStackNavigator() {
   );
 }
 
-function FavoritesStackNavigator() {
+function PlansStackNavigator() {
   const stackScreenOptions = useStackScreenOptions();
   return (
-    <FavoritesStack.Navigator screenOptions={stackScreenOptions}>
-      <FavoritesStack.Screen
-        name="FavoritesList"
-        component={FavoritesListScreen}
-        options={{ title: 'Favoritos' }}
-      />
-    </FavoritesStack.Navigator>
+    <PlansStack.Navigator screenOptions={stackScreenOptions}>
+      <PlansStack.Screen name="Plans" component={PlansScreen} options={{ title: 'Assinaturas' }} />
+    </PlansStack.Navigator>
   );
 }
 
@@ -142,11 +145,11 @@ export function RootNavigator() {
         }}
       />
       <Tab.Screen
-        name="FavoritosTab"
-        component={FavoritesStackNavigator}
+        name="AssinaturasTab"
+        component={PlansStackNavigator}
         options={{
-          title: 'Favoritos',
-          tabBarIcon: ({ color, size }) => <Ionicons name="heart" color={color} size={size} />,
+          title: 'Assinaturas',
+          tabBarIcon: ({ color, size }) => <Ionicons name="diamond" color={color} size={size} />,
         }}
       />
     </Tab.Navigator>

@@ -5,13 +5,13 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useUserDb } from '../db/UserDbProvider';
 import { listFavorites, removeFavorite } from '../db/userQueries';
-import type { FavoritesStackParamList } from '../navigation/types';
+import type { HomeStackParamList } from '../navigation/types';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
 import type { Favorite } from '../types';
 import { confirmAction } from '../utils/dialogs';
 
-type Props = NativeStackScreenProps<FavoritesStackParamList, 'FavoritesList'>;
+type Props = NativeStackScreenProps<HomeStackParamList, 'FavoritesList'>;
 
 export function FavoritesListScreen({ navigation }: Props) {
   const db = useUserDb();
