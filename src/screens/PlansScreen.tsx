@@ -1,0 +1,175 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
+import type { ThemeColors } from '../theme';
+
+type PlanId = 'base' | 'premium' | 'pro';
+
+interface Plan {
+  id: PlanId;
+  name: string;
+  price: string;
+  tagline: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  features: string[];
+  highlight?: boolean;
+}
+
+/** Planos do app. Preços e recursos ainda são provisórios: ajuste aqui. */
+const PLANS: Plan[] = [
+  {
+    id: 'base',
+    name: 'Base',
+    price: 'Gratuito',
+    tagline: 'Tudo para ler, anotar e pregar.',
+    icon: 'leaf-outline',
+    features: [
+      'Bíblia completa, sem internet',
+      'Anotações e favoritos',
+      'Cronômetro de pregação',
+      'Esboços básicos do EKS AI',
+    ],
+  },
+  {
+    id: 'premium',
+    name: 'Premium',
+    price: 'Em breve',
+    tagline: 'Para quem prega toda semana.',
+    icon: 'star-outline',
+    highlight: true,
+    features: [
+      'Tudo do plano Base',
+      'Esboços completos do EKS AI',
+      'Versículos sugeridos pelo sentido',
+      'EKS AI no seu estilo de pregar',
+    ],
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    price: 'Em breve',
+    tagline: 'Para pastores e ministérios.',
+    icon: 'diamond-outline',
+    features: [
+      'Tudo do plano Premium',
+      'Uso do EKS AI sem limite',
+      'Integração com o Holyrics',
+      'Suporte prioritário',
+    ],
+  },
+];
+
+export function PlansScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  // Por enquanto todos estão no Base; a cobrança entra depois.
+  const [current] = useState<PlanId>('base');
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.intro}>Escolha o plano que acompanha o seu ministério.</Text>
+
+      {PLANS.map((plan) => {
+        const isCurrent = plan.id === current;
+        return (
+          <View key={plan.id} style={[styles.card, plan.highlight && styles.cardHighlight]}>
+            {plan.highlight ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>Mais escolhido</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.header}>
+              <View style={styles.iconWrap}>
+                <Ionicons name={plan.icon} size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name}>{plan.name}</Text>
+                <Text style={styles.tagline}>{plan.tagline}</Text>
+              </View>
+              <Text style={styles.price}>{plan.price}</Text>
+            </View>
+
+            <View style={styles.features}>
+              {plan.features.map((feature) => (
+                <View key={feature} style={styles.feature}>
+                  <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+                  <Text style={styles.featureText}>{feature}</Text>
+                </View>
+              ))}
+            </View>
+
+            <Pressable
+              disabled={isCurrent || plan.price === 'Em breve'}
+              style={({ pressed }) => [
+                styles.button,
+                plan.highlight && !isCurrent && styles.buttonPrimary,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text
+                style={[styles.buttonText, plan.highlight && !isCurrent && styles.buttonTextPrimary]}
+              >
+                {isCurrent ? 'Seu plano atual' : plan.price === 'Em breve' ? 'Em breve' : 'Assinar'}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 16, gap: 14, paddingBottom: 32 },
+    intro: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+      gap: 14,
+    },
+    cardHighlight: { borderColor: colors.primary, borderWidth: 2 },
+    badge: {
+      position: 'absolute',
+      top: -11,
+      right: 16,
+      backgroundColor: colors.primary,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+    },
+    badgeText: { fontSize: 11, fontWeight: '800', color: colors.surface },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    iconWrap: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: colors.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    name: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
+    tagline: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+    price: { fontSize: 15, fontWeight: '800', color: colors.primary },
+    features: { gap: 8 },
+    feature: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    featureText: { flex: 1, fontSize: 14, color: colors.textPrimary },
+    button: {
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 11,
+      alignItems: 'center',
+    },
+    buttonPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
+    buttonText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
+    buttonTextPrimary: { color: colors.surface },
+    pressed: { opacity: 0.7 },
+  });
+}
