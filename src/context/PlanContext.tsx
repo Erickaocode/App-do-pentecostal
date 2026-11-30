@@ -2,7 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useUserDb } from '../db/UserDbProvider';
 import { getSetting, setSetting } from '../db/userQueries';
 
-export type PlanId = 'base' | 'premium' | 'pro';
+export type PlanId = 'base' | 'premium' | 'pro' | 'vitalicio';
+
+/** Pro e Vitalício liberam os mesmos recursos; o Vitalício é pago uma vez só. */
+export function hasProFeatures(plan: PlanId): boolean {
+  return plan === 'pro' || plan === 'vitalicio';
+}
 
 const SETTING_KEY = 'plan';
 
@@ -21,7 +26,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     getSetting(db, SETTING_KEY).then((value) => {
-      if (!cancelled && (value === 'base' || value === 'premium' || value === 'pro')) {
+      if (!cancelled && (value === 'base' || value === 'premium' || value === 'pro' || value === 'vitalicio')) {
         setPlanState(value);
       }
     });

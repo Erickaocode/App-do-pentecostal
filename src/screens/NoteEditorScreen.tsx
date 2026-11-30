@@ -34,7 +34,7 @@ import RichNoteEditor, {
 } from '../components/RichNoteEditor';
 import { ProLockedPanel } from '../components/ProLockedPanel';
 import { SermonOutlinePanel } from '../components/SermonOutlinePanel';
-import { usePlan } from '../context/PlanContext';
+import { hasProFeatures, usePlan } from '../context/PlanContext';
 import { SermonTimerPanel } from '../components/SermonTimerPanel';
 import { findVerseReferences } from '../holyrics/client';
 import { VerseSuggestions } from '../components/VerseSuggestions';
@@ -72,9 +72,9 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const db = useUserDb();
   const { colors } = useTheme();
   const { plan } = usePlan();
-  // Base: só a anotação. Premium: assistente de versículos, IA e cronômetro. Pro: tudo.
+  // Base: só a anotação. Premium: assistente de versículos, IA e cronômetro. Pro e Vitalício: tudo.
   const isBase = plan === 'base';
-  const isPro = plan === 'pro';
+  const isPro = hasProFeatures(plan);
   const openPlans = useCallback(() => {
     navigation.getParent<any>()?.navigate('AssinaturasTab', { screen: 'Plans' });
   }, [navigation]);
@@ -544,7 +544,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
             key: 'outline',
             label: 'Esboço',
             icon: 'list-outline',
-            content: plan !== 'pro' ? (
+            content: !isPro ? (
               <ProLockedPanel onSeePlans={openPlans} />
             ) : (
               <SermonOutlinePanel

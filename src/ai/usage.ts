@@ -10,6 +10,7 @@ export const CLOUD_SUGGESTIONS_PER_DAY: Record<PlanId, number> = {
   base: 0,
   premium: 6,
   pro: Infinity,
+  vitalicio: Infinity,
 };
 
 const SETTING_KEY = 'cloudSuggestionsUsage';
