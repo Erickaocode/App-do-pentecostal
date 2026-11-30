@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { usePlan, type PlanId } from '../context/PlanContext';
+import { IS_VITALICIO_EDITION, usePlan, type PlanId } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
 
@@ -82,11 +82,16 @@ export function PlansScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { plan: current, setPlan } = usePlan();
   // Ainda não há cobrança: na versão de desenvolvimento, os botões trocam o plano para testar.
-  const testMode = __DEV__;
+  const testMode = __DEV__ && !IS_VITALICIO_EDITION;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.intro}>Escolha o plano que acompanha o seu ministério.</Text>
+      {IS_VITALICIO_EDITION ? (
+        <Text style={styles.founderNote}>
+          Você é Fundador Vitalício: tudo liberado, para sempre. Obrigado por apoiar o app!
+        </Text>
+      ) : null}
       {testMode ? (
         <Text style={styles.testNote}>Modo de teste: toque em um plano para usá-lo sem pagar.</Text>
       ) : null}
@@ -160,6 +165,16 @@ function createStyles(colors: ThemeColors) {
       backgroundColor: colors.surfaceAlt,
       borderRadius: 10,
       padding: 10,
+      overflow: 'hidden',
+    },
+    founderNote: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '700',
+      color: colors.primary,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 12,
+      padding: 12,
       overflow: 'hidden',
     },
     card: {
