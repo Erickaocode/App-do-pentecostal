@@ -10,6 +10,12 @@
         "buildType": "apk"
       }
     },
+    "vitalicio": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_EDITION": "vitalicio"
+      }
+    },
     "ios-simulator": {
       "extends": "preview",
       "ios": {
