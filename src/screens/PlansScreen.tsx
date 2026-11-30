@@ -30,7 +30,7 @@ const PLANS: Plan[] = [
   {
     id: 'premium',
     name: 'Premium',
-    price: 'Em breve',
+    price: 'R$ 19,90/mês',
     comingSoon: true,
     tagline: 'Para quem prega toda semana.',
     icon: 'star-outline',
@@ -45,7 +45,7 @@ const PLANS: Plan[] = [
   {
     id: 'pro',
     name: 'Pro',
-    price: 'Em breve',
+    price: 'R$ 49,90/mês',
     comingSoon: true,
     tagline: 'Para pastores e ministérios.',
     icon: 'diamond-outline',
