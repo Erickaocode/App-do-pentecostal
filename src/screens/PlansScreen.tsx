@@ -13,6 +13,8 @@ interface Plan {
   icon: keyof typeof Ionicons.glyphMap;
   features: string[];
   highlight?: boolean;
+  /** Ainda sem cobrança: o botão mostra "Em breve" fora do modo de teste. */
+  comingSoon?: boolean;
 }
 
 /** Planos do app. Preços e recursos ainda são provisórios: ajuste aqui. */
@@ -29,6 +31,7 @@ const PLANS: Plan[] = [
     id: 'premium',
     name: 'Premium',
     price: 'Em breve',
+    comingSoon: true,
     tagline: 'Para quem prega toda semana.',
     icon: 'star-outline',
     highlight: true,
@@ -43,6 +46,7 @@ const PLANS: Plan[] = [
     id: 'pro',
     name: 'Pro',
     price: 'Em breve',
+    comingSoon: true,
     tagline: 'Para pastores e ministérios.',
     icon: 'diamond-outline',
     features: [
@@ -58,6 +62,7 @@ const PLANS: Plan[] = [
     id: 'vitalicio',
     name: 'Vitalício',
     price: 'Em breve',
+    comingSoon: true,
     tagline: 'Pague uma vez e use para sempre.',
     icon: 'infinite-outline',
     features: [
@@ -113,7 +118,7 @@ export function PlansScreen() {
             </View>
 
             <Pressable
-              disabled={isCurrent || (!testMode && plan.price === 'Em breve')}
+              disabled={isCurrent || (!testMode && plan.comingSoon)}
               onPress={() => setPlan(plan.id as PlanId)}
               style={({ pressed }) => [
                 styles.button,
@@ -128,7 +133,7 @@ export function PlansScreen() {
                   ? 'Seu plano atual'
                   : testMode
                     ? 'Usar este plano (teste)'
-                    : plan.price === 'Em breve'
+                    : plan.comingSoon
                       ? 'Em breve'
                       : 'Assinar'}
               </Text>
