@@ -54,6 +54,18 @@ const PLANS: Plan[] = [
       'Suporte prioritário',
     ],
   },
+  {
+    id: 'vitalicio',
+    name: 'Vitalício',
+    price: 'Em breve',
+    tagline: 'Pague uma vez e use para sempre.',
+    icon: 'infinite-outline',
+    features: [
+      'Tudo do plano Pro',
+      'Pagamento único, sem mensalidade',
+      'Novidades futuras incluídas',
+    ],
+  },
 ];
 
 export function PlansScreen() {
