@@ -61,7 +61,7 @@ const PLANS: Plan[] = [
   {
     id: 'vitalicio',
     name: 'Vitalício',
-    price: 'Em breve',
+    price: 'R$ 497',
     comingSoon: true,
     tagline: 'Pague uma vez e use para sempre.',
     icon: 'infinite-outline',
