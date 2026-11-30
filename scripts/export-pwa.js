@@ -1,17 +1,19 @@
 // Gera o app web para iPhone em web/app, publicado pelo GitHub Pages no subcaminho
 // /App-do-pentecostal/web/app (o app.config.js usa WEB_BASE_URL para isso).
 // Depois do export, acrescenta o service worker que faz o app abrir sem internet.
+// A edição Vitalício usa outra pasta: PWA_DIR=web/v/<código> (mesmo caminho no site).
 const { execSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const OUT_DIR = path.join(__dirname, '..', 'web', 'app');
+const PWA_DIR = process.env.PWA_DIR || 'web/app';
+const OUT_DIR = path.join(__dirname, '..', PWA_DIR);
 
-execSync('npx expo export --platform web --output-dir web/app', {
+execSync(`npx expo export --platform web --clear --output-dir ${PWA_DIR}`, {
   stdio: 'inherit',
   cwd: path.join(__dirname, '..'),
-  env: { ...process.env, WEB_BASE_URL: '/App-do-pentecostal/web/app' },
+  env: { ...process.env, WEB_BASE_URL: `/App-do-pentecostal/${PWA_DIR}` },
 });
 
 function listFiles(dir) {
