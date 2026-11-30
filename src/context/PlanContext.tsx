@@ -9,6 +9,13 @@ export function hasProFeatures(plan: PlanId): boolean {
   return plan === 'pro' || plan === 'vitalicio';
 }
 
+/**
+ * Edição Vitalício: build enviado só para convidados (EXPO_PUBLIC_EDITION=vitalicio).
+ * Já abre no plano Vitalício e não deixa trocar. Não fica salvo no banco, então
+ * instalar a versão pública por cima volta ao plano normal.
+ */
+export const IS_VITALICIO_EDITION = process.env.EXPO_PUBLIC_EDITION === 'vitalicio';
+
 const SETTING_KEY = 'plan';
 
 interface PlanContextValue {
@@ -21,9 +28,10 @@ const PlanContext = createContext<PlanContextValue | null>(null);
 
 export function PlanProvider({ children }: { children: React.ReactNode }) {
   const db = useUserDb();
-  const [plan, setPlanState] = useState<PlanId>('base');
+  const [plan, setPlanState] = useState<PlanId>(IS_VITALICIO_EDITION ? 'vitalicio' : 'base');
 
   useEffect(() => {
+    if (IS_VITALICIO_EDITION) return;
     let cancelled = false;
     getSetting(db, SETTING_KEY).then((value) => {
       if (!cancelled && (value === 'base' || value === 'premium' || value === 'pro' || value === 'vitalicio')) {
@@ -37,6 +45,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
 
   const setPlan = useCallback(
     (next: PlanId) => {
+      if (IS_VITALICIO_EDITION) return;
       setPlanState(next);
       setSetting(db, SETTING_KEY, next).catch(() => {});
     },
