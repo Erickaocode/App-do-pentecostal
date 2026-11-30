@@ -13,6 +13,8 @@ interface Plan {
   icon: keyof typeof Ionicons.glyphMap;
   features: string[];
   highlight?: boolean;
+  /** Selo no canto do cartão. */
+  badge?: { text: string; tone: 'primary' | 'accent' };
   /** Ainda sem cobrança: o botão mostra "Em breve" fora do modo de teste. */
   comingSoon?: boolean;
 }
@@ -35,6 +37,7 @@ const PLANS: Plan[] = [
     tagline: 'Para quem prega toda semana.',
     icon: 'star-outline',
     highlight: true,
+    badge: { text: 'Mais escolhido', tone: 'primary' },
     features: [
       'Tudo do plano Base',
       'Sugestões de versículos do EKS AI',
@@ -62,6 +65,7 @@ const PLANS: Plan[] = [
     id: 'vitalicio',
     name: 'Vitalício',
     price: 'R$ 497',
+    badge: { text: 'Oferta de Fundador', tone: 'accent' },
     comingSoon: true,
     tagline: 'Pague uma vez e use para sempre.',
     icon: 'infinite-outline',
@@ -91,9 +95,9 @@ export function PlansScreen() {
         const isCurrent = plan.id === current;
         return (
           <View key={plan.id} style={[styles.card, plan.highlight && styles.cardHighlight]}>
-            {plan.highlight ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Mais escolhido</Text>
+            {plan.badge ? (
+              <View style={[styles.badge, plan.badge.tone === 'accent' && styles.badgeAccent]}>
+                <Text style={styles.badgeText}>{plan.badge.text}</Text>
               </View>
             ) : null}
 
@@ -176,6 +180,7 @@ function createStyles(colors: ThemeColors) {
       paddingHorizontal: 10,
       paddingVertical: 3,
     },
+    badgeAccent: { backgroundColor: colors.accent },
     badgeText: { fontSize: 11, fontWeight: '800', color: colors.surface },
     header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     iconWrap: {
