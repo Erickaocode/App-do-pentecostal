@@ -102,6 +102,13 @@ export function BooksScreen({ navigation }: Props) {
 
 type BooksStyles = ReturnType<typeof createStyles>;
 
+/** Sigla curta para o selo: "gn" → "Gn", "1sm" → "1Sm". */
+function bookBadge(abbrev: string): string {
+  const match = abbrev.match(/^(\d*)(.*)$/);
+  const [, num = '', rest = ''] = match ?? [];
+  return num + rest.charAt(0).toUpperCase() + rest.slice(1, 2);
+}
+
 /** Livro com a gaveta de capítulos, que desliza abrindo logo abaixo do nome. */
 const BookRow = memo(function BookRow({
   book,
@@ -152,8 +159,21 @@ const BookRow = memo(function BookRow({
   return (
     <View style={[styles.bookItem, open && styles.bookItemOpen]}>
       <Pressable style={styles.bookRow} onPress={() => onToggle(book, index)}>
+        {/* Selo com a sigla do livro, na cor do testamento. */}
+        <View style={styles.badge}>
+          <Text
+            style={[
+              styles.badgeText,
+              { color: book.testament === 'AT' ? colors.testamentAT : colors.testamentNT },
+            ]}
+          >
+            {bookBadge(book.abbrev)}
+          </Text>
+        </View>
         <Text style={[styles.bookName, open && styles.bookNameOpen]}>{book.name}</Text>
-        <Text style={styles.chapterCount}>{book.chapter_count}</Text>
+        <Text style={styles.chapterCount}>
+          {book.chapter_count} {book.chapter_count === 1 ? 'cap.' : 'caps.'}
+        </Text>
         <Animated.View style={{ transform: [{ rotate }] }}>
           <Ionicons
             name="chevron-forward"
@@ -217,18 +237,33 @@ function createStyles(colors: ThemeColors) {
       paddingBottom: 6,
       backgroundColor: colors.background,
     },
+    // Cada livro é um cartão; aberto, ganha a borda na cor principal.
     bookItem: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      marginHorizontal: 16,
+      marginVertical: 4,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      overflow: 'hidden',
     },
-    bookItemOpen: { backgroundColor: colors.surface },
+    bookItemOpen: { borderColor: colors.primary },
     bookRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
+      gap: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
     },
+    badge: {
+      width: 38,
+      height: 38,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surfaceAlt,
+    },
+    badgeText: { fontSize: 13, fontWeight: '800' },
     bookName: { flex: 1, fontSize: 16, color: colors.textPrimary },
     bookNameOpen: { fontWeight: '700', color: colors.primary },
     chapterCount: { fontSize: 12, color: colors.textSecondary },
