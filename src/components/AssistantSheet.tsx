@@ -138,6 +138,13 @@ export function AssistantSheet({
       <View {...pan.panHandlers} style={styles.handleArea}>
         <View style={styles.grabber} />
         <View style={styles.tabsRow}>
+          {/* Rola para o lado: em celular estreito as abas não cabem todas. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.flex}
+            contentContainerStyle={styles.tabsScroll}
+          >
           {tabs.map((tab) => {
             const active = tab.key === activeTab;
             return (
@@ -153,7 +160,7 @@ export function AssistantSheet({
               </Pressable>
             );
           })}
-          <View style={styles.flex} />
+          </ScrollView>
           <Pressable
             onPress={() => onOpenChange(false)}
             hitSlop={10}
@@ -225,6 +232,7 @@ function createStyles(colors: ThemeColors) {
       ...(Platform.OS === 'web' ? ({ cursor: 'grab', touchAction: 'none' } as object) : null),
     },
     tabsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    tabsScroll: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     tab: {
       flexDirection: 'row',
       alignItems: 'center',
