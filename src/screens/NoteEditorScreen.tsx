@@ -32,6 +32,7 @@ import RichNoteEditor, {
   type EditorFormats,
   type RichNoteEditorRef,
 } from '../components/RichNoteEditor';
+import { BookPanel } from '../components/BookPanel';
 import { ProLockedPanel } from '../components/ProLockedPanel';
 import { SermonOutlinePanel } from '../components/SermonOutlinePanel';
 import { hasProFeatures, usePlan } from '../context/PlanContext';
@@ -555,6 +556,25 @@ export function NoteEditorScreen({ route, navigation }: Props) {
                 styleEnabled={styleEnabled}
                 onStyleChange={handleStyleChange}
                 loadStyleSamples={loadStyleSamples}
+                onInsertHtml={handleInsertHtml}
+                onOpenSettings={() => setAssistantTab('ai')}
+                onTypingChange={setSheetTyping}
+              />
+            ),
+          },
+          {
+            key: 'books',
+            label: 'Livros',
+            icon: 'library-outline',
+            content: !isPro ? (
+              <ProLockedPanel
+                onSeePlans={openPlans}
+                title="Livros em PDF no plano Pro"
+                text="Envie um livro em PDF (de esboços, teologia, devocional) e o EKS AI faz o resumo ou traz o que ele ensina sobre o tema que você quiser."
+              />
+            ) : (
+              <BookPanel
+                engine={aiEngine}
                 onInsertHtml={handleInsertHtml}
                 onOpenSettings={() => setAssistantTab('ai')}
                 onTypingChange={setSheetTyping}
