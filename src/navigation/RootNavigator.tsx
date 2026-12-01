@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VersionPicker } from '../components/VersionPicker';
 import { BooksScreen } from '../screens/BooksScreen';
@@ -44,6 +45,33 @@ function useStackScreenOptions() {
 }
 
 const renderVersionPicker = () => <VersionPicker />;
+
+/** Ícone da aba: a ativa ganha o ícone cheio dentro de uma pílula; as outras, só o contorno. */
+function TabIcon({
+  name,
+  focused,
+  color,
+}: {
+  name: 'home' | 'book' | 'document-text' | 'diamond';
+  focused: boolean;
+  color: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width: 56,
+        height: 30,
+        borderRadius: 15,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: focused ? colors.surfaceAlt : 'transparent',
+      }}
+    >
+      <Ionicons name={focused ? name : (`${name}-outline` as const)} color={color} size={22} />
+    </View>
+  );
+}
 
 function HomeStackNavigator() {
   const stackScreenOptions = useStackScreenOptions();
@@ -135,7 +163,7 @@ export function RootNavigator() {
         component={HomeStackNavigator}
         options={{
           title: 'Início',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color} size={size} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="home" color={color} focused={focused} />,
         }}
       />
       <Tab.Screen
@@ -143,7 +171,7 @@ export function RootNavigator() {
         component={BibleStackNavigator}
         options={{
           title: 'Bíblia',
-          tabBarIcon: ({ color, size }) => <Ionicons name="book" color={color} size={size} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="book" color={color} focused={focused} />,
         }}
       />
       <Tab.Screen
@@ -151,8 +179,8 @@ export function RootNavigator() {
         component={NotesStackNavigator}
         options={{
           title: 'Anotações',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-text" color={color} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="document-text" color={color} focused={focused} />
           ),
         }}
       />
@@ -161,7 +189,7 @@ export function RootNavigator() {
         component={PlansStackNavigator}
         options={{
           title: 'Assinaturas',
-          tabBarIcon: ({ color, size }) => <Ionicons name="diamond" color={color} size={size} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="diamond" color={color} focused={focused} />,
         }}
       />
     </Tab.Navigator>
