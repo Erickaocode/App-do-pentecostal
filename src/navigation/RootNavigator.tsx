@@ -35,9 +35,11 @@ function useStackScreenOptions() {
   const { colors } = useTheme();
   return useMemo(
     () => ({
-      headerStyle: { backgroundColor: colors.surface },
+      // Cabeçalho no mesmo creme do fundo, sem linha: a tela fica de uma peça só.
+      headerStyle: { backgroundColor: colors.background },
+      headerShadowVisible: false,
       headerTintColor: colors.textPrimary,
-      headerTitleStyle: { fontWeight: '700' as const },
+      headerTitleStyle: { fontWeight: '800' as const, fontSize: 20 },
       contentStyle: { backgroundColor: colors.background },
     }),
     [colors]
