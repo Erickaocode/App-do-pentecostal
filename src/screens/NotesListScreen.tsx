@@ -62,11 +62,26 @@ export function NotesListScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      {notes.length === 0 ? (
-        <Text style={styles.empty}>
-          Nenhuma anotação ainda. Toque em "+" para criar a primeira, ou anote direto a partir de
-          um versículo na aba Bíblia.
-        </Text>
+      {notes.length === 0 && search.trim() ? (
+        <Text style={styles.empty}>Nenhuma anotação encontrada para "{search.trim()}".</Text>
+      ) : notes.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <View style={styles.emptyIcon}>
+            <Ionicons name="create-outline" size={34} color={colors.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>Suas anotações moram aqui</Text>
+          <Text style={styles.empty}>
+            Escreva pregações, estudos e o que Deus falar com você. Também dá para anotar direto
+            a partir de um versículo na aba Bíblia.
+          </Text>
+          <Pressable
+            style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('NoteEditor', {})}
+          >
+            <Ionicons name="add" size={18} color={colors.surface} />
+            <Text style={styles.emptyButtonText}>Criar a primeira anotação</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <FlatList
@@ -131,6 +146,29 @@ function createStyles(colors: ThemeColors) {
       marginTop: 12,
       lineHeight: 20,
     },
+    emptyBox: { alignItems: 'center', gap: 6, marginTop: 48 },
+    emptyIcon: {
+      width: 76,
+      height: 76,
+      borderRadius: 38,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surfaceAlt,
+      marginBottom: 6,
+    },
+    emptyTitle: { fontSize: 19, fontWeight: '800', color: colors.textPrimary },
+    emptyButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 14,
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderRadius: 12,
+      backgroundColor: colors.primary,
+    },
+    emptyButtonText: { fontSize: 15, fontWeight: '700', color: colors.surface },
+    pressed: { opacity: 0.7 },
     listContent: { padding: 16, paddingTop: 0, gap: 10 },
     noteCard: {
       backgroundColor: colors.surface,
