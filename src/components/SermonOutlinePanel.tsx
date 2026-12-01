@@ -10,6 +10,7 @@ import {
   type SermonOutline,
 } from '../ai/outline';
 import { useBibleDb } from '../context/BibleContext';
+import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
 import { EksBadge } from './EksLogo';
 import { revealFocusedInput } from '../hooks/useKeyboardInset';
@@ -47,6 +48,7 @@ export function SermonOutlinePanel({
   onTypingChange,
 }: Props) {
   const db = useBibleDb();
+  const { guidance } = useProfile();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [topic, setTopic] = useState('');
@@ -72,7 +74,13 @@ export function SermonOutlinePanel({
       const style = ready && styleEnabled ? await loadStyleSamples().catch(() => '') : '';
       const result = await generateOutline(
         db,
-        { title: effectiveTopic, baseText: baseText.trim() || undefined, notes: noteText, style },
+        {
+          title: effectiveTopic,
+          baseText: baseText.trim() || undefined,
+          notes: noteText,
+          style,
+          profile: guidance,
+        },
         ready
       );
       if (current !== request.current) return;
