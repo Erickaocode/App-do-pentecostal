@@ -6,6 +6,7 @@ import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
 import { usePlan } from '../context/PlanContext';
+import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
 import { EksBadge } from './EksLogo';
 import type { VerseWithBook } from '../db/bibleQueries';
@@ -51,6 +52,7 @@ export function VerseSuggestions({
   const db = useBibleDb();
   const userDb = useUserDb();
   const { plan } = usePlan();
+  const { guidance } = useProfile();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [groups, setGroups] = useState<SuggestionGroup[]>([]);
@@ -94,7 +96,7 @@ export function VerseSuggestions({
         );
         if (exclude) skip.add(`${exclude.bookAbbrev}:${exclude.chapter}:${exclude.verse}`);
         try {
-          const items = await aiSuggestVerses(db, engine, text, skip);
+          const items = await aiSuggestVerses(db, engine, text, skip, guidance);
           if (engine.kind === 'cloud') recordCloudSuggestion(userDb);
           if (current !== request.current) return;
           if (items.length > 0) {
