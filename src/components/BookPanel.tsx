@@ -10,14 +10,20 @@ import {
   deleteBook,
   hasBookConsent,
   loadSavedBook,
+  requestLabel,
   saveBook,
   saveBookConsent,
+  themeName,
   uploadBook,
   type BookFile,
   type BookRequest,
 } from '../ai/books';
 import type { AiEngine } from '../ai/engine';
+import { citation, resolveReferences, verseLabel } from '../ai/outline';
+import { useBibleDb } from '../context/BibleContext';
+import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
+import type { VerseWithBook } from '../db/bibleQueries';
 import { useUserDb } from '../db/UserDbProvider';
 import { revealFocusedInput } from '../hooks/useKeyboardInset';
 import { confirmAction } from '../utils/dialogs';
@@ -32,18 +38,42 @@ interface Props {
   onTypingChange?: (typing: boolean) => void;
 }
 
-/** Livros em PDF: a pessoa envia um livro e o EKS AI resume ou busca um tema nele. */
+/** Uma pergunta da conversa sobre o livro, com a resposta e os versículos que ela cita. */
+interface Turn {
+  id: number;
+  label: string;
+  kind: BookRequest['kind'];
+  prompt: string;
+  answer: string;
+  /** Versículos citados na resposta, com o texto da Bíblia do app. */
+  verses: VerseWithBook[];
+  inserted: boolean;
+}
+
+const QUICK_ACTIONS: { kind: 'summary' | 'themes' | 'outline' | 'study'; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { kind: 'summary', label: 'Resumo', icon: 'reader-outline' },
+  { kind: 'themes', label: 'Temas do livro', icon: 'list-outline' },
+  { kind: 'outline', label: 'Esboço', icon: 'mic-outline' },
+  { kind: 'study', label: 'Estudo célula/EBD', icon: 'people-outline' },
+];
+
+/**
+ * Livros em PDF: a pessoa envia um livro e conversa com o EKS AI sobre ele (resumo, temas,
+ * esboço, estudo ou perguntas livres). Os versículos citados vêm conferidos na Bíblia do app.
+ */
 export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange }: Props) {
   const db = useUserDb();
+  const bibleDb = useBibleDb();
+  const { guidance } = useProfile();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [book, setBook] = useState<BookFile | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const [topic, setTopic] = useState('');
-  const [answer, setAnswer] = useState<{ title: string; text: string } | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  // Conversa em ordem; a tela mostra a mais recente primeiro.
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [warning, setWarning] = useState<string | null>(null);
-  const [inserted, setInserted] = useState(false);
   const [consent, setConsent] = useState(false);
   const request = useRef(0);
   // Só o EKS AI na nuvem lê PDF (o Ollama não recebe arquivos).
@@ -81,11 +111,11 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
     if (!asset) return;
 
     setUploading(true);
-    setAnswer(null);
     try {
       const uploaded = await uploadBook(asset);
       if (book) deleteBook(book);
       setBook(uploaded);
+      setTurns([]);
       saveBook(db, uploaded).catch(() => {});
     } catch (error) {
       setWarning((error as Error).message || 'Não foi possível enviar o PDF.');
@@ -97,7 +127,7 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
   function handleRemove() {
     if (book) deleteBook(book);
     setBook(null);
-    setAnswer(null);
+    setTurns([]);
     setWarning(null);
     saveBook(db, null).catch(() => {});
   }
@@ -106,31 +136,51 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
     if (!book || asking) return;
     Keyboard.dismiss();
     const current = ++request.current;
-    setAsking(true);
+    setAsking(requestLabel(req));
     setWarning(null);
-    setInserted(false);
     try {
-      const text = await askBook(book, req);
+      const result = await askBook(book, req, { profile: guidance, history: turns });
       if (current !== request.current) return;
-      if (!text) throw new Error('O EKS AI não trouxe resposta. Tente de novo.');
-      const name = book.title.replace(/\.pdf$/i, '');
-      setAnswer({ title: req.kind === 'summary' ? `Resumo: ${name}` : `${req.topic} — ${name}`, text });
+      if (!result.answer) throw new Error('O EKS AI não trouxe resposta. Tente de novo.');
+      // Só entram versículos que existem: o texto vem da Bíblia do app, nunca da IA.
+      const verses = req.kind === 'themes' ? [] : (await resolveReferences(bibleDb, [result.answer]).catch(() => [])).slice(0, 8);
+      if (current !== request.current) return;
+      setTurns((prev) => [
+        ...prev,
+        { id: current, label: requestLabel(req), kind: req.kind, ...result, verses, inserted: false },
+      ]);
+      setText('');
     } catch (error) {
       if (current !== request.current) return;
       if (error instanceof BookExpiredError) {
         setBook(null);
+        setTurns([]);
         saveBook(db, null).catch(() => {});
       }
       setWarning((error as Error).message || 'Não foi possível ler o livro.');
     } finally {
-      if (current === request.current) setAsking(false);
+      if (current === request.current) setAsking(null);
     }
   }
 
-  function handleInsert() {
-    if (!answer) return;
-    onInsertHtml(answerToHtml(answer.title, answer.text));
-    setInserted(true);
+  function handleQuick(kind: (typeof QUICK_ACTIONS)[number]['kind']) {
+    const topic = text.trim() || undefined;
+    if (kind === 'outline' || kind === 'study') handleAsk({ kind, topic });
+    else handleAsk({ kind });
+  }
+
+  /** Campo de texto: com conversa em andamento vira pergunta; sem, busca o tema no livro. */
+  function handleSend() {
+    const value = text.trim();
+    if (!value) return;
+    if (turns.length > 0 || value.endsWith('?')) handleAsk({ kind: 'followup', question: value });
+    else handleAsk({ kind: 'topic', topic: value });
+  }
+
+  function handleInsert(turn: Turn) {
+    const name = book?.title.replace(/\.pdf$/i, '') ?? 'Livro';
+    onInsertHtml(answerToHtml(`${turn.label} — ${name}`, turn.answer, turn.verses.map(citation)));
+    setTurns((prev) => prev.map((t) => (t.id === turn.id ? { ...t, inserted: true } : t)));
   }
 
   if (!cloudOn) {
@@ -146,14 +196,14 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
     );
   }
 
-  const busy = uploading || asking;
+  const busy = uploading || !!asking;
 
   return (
     <View style={styles.container}>
       <View style={styles.mode}>
         <EksBadge size={16} />
         <Text style={[styles.modeText, styles.modeTextOn]}>
-          Envie um livro em PDF e peça um resumo ou um tema que está nele
+          Envie um livro em PDF e converse com o EKS AI sobre ele
         </Text>
       </View>
 
@@ -194,81 +244,126 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
 
       {book ? (
         <>
-          <Pressable
-            style={({ pressed }) => [styles.generate, busy && styles.disabled, pressed && styles.pressed]}
-            onPress={() => handleAsk({ kind: 'summary' })}
-            disabled={busy}
-          >
-            <Ionicons name="reader-outline" size={17} color={colors.surface} />
-            <Text style={styles.generateText}>Resumo do livro</Text>
-          </Pressable>
+          <View style={styles.chips}>
+            {QUICK_ACTIONS.map((action) => (
+              <Pressable
+                key={action.kind}
+                onPress={() => handleQuick(action.kind)}
+                disabled={busy}
+                style={({ pressed }) => [styles.chip, busy && styles.disabled, pressed && styles.pressed]}
+              >
+                <Ionicons name={action.icon} size={15} color={colors.primary} />
+                <Text style={styles.chipText}>{action.label}</Text>
+              </Pressable>
+            ))}
+          </View>
 
-          <Text style={styles.label}>Tema ou pergunta sobre o livro</Text>
-          <TextInput
-            style={styles.input}
-            value={topic}
-            onChangeText={setTopic}
-            placeholder="Ex.: o perdão, a volta de Jesus, esboço sobre fé"
-            placeholderTextColor={colors.textSecondary}
-            returnKeyType="search"
-            onSubmitEditing={() => topic.trim() && handleAsk({ kind: 'topic', topic: topic.trim() })}
-            onFocus={() => {
-              onTypingChange?.(true);
-              revealFocusedInput();
-            }}
-          />
-          <Pressable
-            style={({ pressed }) => [
-              styles.secondary,
-              (busy || !topic.trim()) && styles.disabled,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => handleAsk({ kind: 'topic', topic: topic.trim() })}
-            disabled={busy || !topic.trim()}
-          >
-            <Ionicons name="search" size={16} color={colors.primary} />
-            <Text style={styles.secondaryText}>Buscar no livro</Text>
-          </Pressable>
+          <Text style={styles.label}>
+            {turns.length ? 'Pergunte mais sobre o livro' : 'Tema ou pergunta sobre o livro'}
+          </Text>
+          <View style={styles.sendRow}>
+            <TextInput
+              style={[styles.input, styles.flex]}
+              value={text}
+              onChangeText={setText}
+              placeholder={
+                turns.length ? 'Ex.: Explique melhor o segundo ponto' : 'Ex.: o perdão, a volta de Jesus, a fé'
+              }
+              placeholderTextColor={colors.textSecondary}
+              returnKeyType="send"
+              onSubmitEditing={handleSend}
+              onFocus={() => {
+                onTypingChange?.(true);
+                revealFocusedInput();
+              }}
+            />
+            <Pressable
+              onPress={handleSend}
+              disabled={busy || !text.trim()}
+              style={({ pressed }) => [
+                styles.send,
+                (busy || !text.trim()) && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+              accessibilityLabel="Perguntar ao livro"
+            >
+              <Ionicons name="send" size={18} color={colors.surface} />
+            </Pressable>
+          </View>
+          <Text style={styles.hint}>
+            Com um tema escrito, o Esboço e o Estudo saem sobre ele. Sem tema, sobre o assunto principal do livro.
+          </Text>
         </>
       ) : null}
 
       {asking ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.hint}>O EKS AI está lendo o livro...</Text>
+          <Text style={styles.hint}>O EKS AI está lendo o livro: {asking}</Text>
         </View>
       ) : null}
 
       {warning ? <Text style={styles.warning}>{warning}</Text> : null}
 
-      {answer && !asking ? (
-        <View style={styles.preview}>
-          <Text style={styles.previewTitle}>{answer.title}</Text>
-          {answerBlocks(answer.text).map((block, i) =>
+      {turns.length > 1 && !asking ? (
+        <Pressable onPress={() => setTurns([])} style={styles.clear} hitSlop={6}>
+          <Ionicons name="trash-outline" size={14} color={colors.textSecondary} />
+          <Text style={styles.hint}>Limpar conversa</Text>
+        </Pressable>
+      ) : null}
+
+      {[...turns].reverse().map((turn) => (
+        <View key={turn.id} style={styles.preview}>
+          <Text style={styles.previewTitle}>{turn.label}</Text>
+          {answerBlocks(turn.answer).map((block, i) =>
             block.type === 'heading' ? (
               <Text key={i} style={styles.sectionTitle}>
                 {block.text}
               </Text>
+            ) : block.type === 'bullet' && turn.kind === 'themes' ? (
+              // Na lista de temas, tocar num tema aprofunda nele.
+              <Pressable
+                key={i}
+                onPress={() => handleAsk({ kind: 'topic', topic: themeName(block.text) })}
+                disabled={busy}
+                style={({ pressed }) => [styles.themeRow, pressed && styles.pressed]}
+              >
+                <Text style={[styles.body, styles.flex]}>• {block.text}</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+              </Pressable>
             ) : (
               <Text key={i} style={styles.body}>
                 {block.type === 'bullet' ? `• ${block.text}` : block.text}
               </Text>
             )
           )}
+          {turn.kind === 'themes' ? (
+            <Text style={styles.hint}>Toque num tema para o EKS AI aprofundar.</Text>
+          ) : null}
+          {turn.verses.length ? (
+            <View style={styles.verses}>
+              <Text style={styles.sectionTitle}>Versículos citados</Text>
+              {turn.verses.map((v) => (
+                <Text key={v.id} style={styles.verse}>
+                  <Text style={styles.verseRef}>{verseLabel(v)}</Text> — {v.text}
+                </Text>
+              ))}
+            </View>
+          ) : null}
           <Text style={styles.signature}>Gerado pelo EKS AI a partir do livro</Text>
           <Pressable
             style={({ pressed }) => [styles.insert, pressed && styles.pressed]}
-            onPress={handleInsert}
+            onPress={() => handleInsert(turn)}
           >
             <Ionicons
-              name={inserted ? 'checkmark-circle' : 'add-circle-outline'}
+              name={turn.inserted ? 'checkmark-circle' : 'add-circle-outline'}
               size={18}
               color={colors.primary}
             />
-            <Text style={styles.insertText}>{inserted ? 'Inserido na anotação' : 'Inserir na anotação'}</Text>
+            <Text style={styles.insertText}>{turn.inserted ? 'Inserido na anotação' : 'Inserir na anotação'}</Text>
           </Pressable>
         </View>
-      ) : null}
+      ))}
     </View>
   );
 }
@@ -276,6 +371,41 @@ export function BookPanel({ engine, onInsertHtml, onOpenSettings, onTypingChange
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: { gap: 8 },
+    flex: { flex: 1 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      backgroundColor: colors.surfaceAlt,
+    },
+    chipText: { fontSize: 13, fontWeight: '700', color: colors.primary },
+    sendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    send: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primary,
+    },
+    clear: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-end' },
+    themeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3 },
+    verses: { gap: 6, marginTop: 4 },
+    verse: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textSecondary,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+      paddingLeft: 8,
+    },
+    verseRef: { fontWeight: '700', color: colors.primary },
     mode: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -323,29 +453,6 @@ function createStyles(colors: ThemeColors) {
       paddingVertical: 10,
       backgroundColor: colors.surface,
     },
-    generate: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      marginTop: 6,
-      paddingVertical: 13,
-      borderRadius: 12,
-      backgroundColor: colors.primary,
-    },
-    generateText: { fontSize: 15, fontWeight: '700', color: colors.surface },
-    secondary: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      paddingVertical: 11,
-      borderRadius: 12,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
-      backgroundColor: colors.surfaceAlt,
-    },
-    secondaryText: { fontSize: 14, fontWeight: '700', color: colors.primary },
     disabled: { opacity: 0.45 },
     pressed: { opacity: 0.7 },
     hint: { fontSize: 12, lineHeight: 17, color: colors.textSecondary },
