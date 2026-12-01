@@ -115,37 +115,107 @@ const SYSTEM_PROMPT = [
   'Sempre que der, indique a página de onde tirou a ideia, assim: (p. 42).',
   'Se o livro não tratar do assunto pedido, diga isso com clareza e não invente; pode sugerir o tema mais próximo que o livro traz.',
   'Não copie trechos longos: explique com suas palavras e cite no máximo frases curtas.',
+  'Escreva as referências bíblicas sempre no formato "Livro capítulo:versículo" (ex.: João 3:16), para o app mostrar o texto.',
+  'Leia o livro inteiro antes de responder: junte ideias de capítulos diferentes quando o assunto aparecer em mais de um lugar.',
   'Formato: texto simples. Use "## " no começo da linha para títulos de seção e "- " para tópicos.',
   'Não use **, tabelas nem outros símbolos de markdown.',
 ].join('\n');
 
-export type BookRequest = { kind: 'summary' } | { kind: 'topic'; topic: string };
+export type BookRequest =
+  | { kind: 'summary' }
+  | { kind: 'themes' }
+  | { kind: 'topic'; topic: string }
+  | { kind: 'outline'; topic?: string }
+  | { kind: 'study'; topic?: string }
+  /** Pergunta livre, continuando a conversa sobre o livro. */
+  | { kind: 'followup'; question: string };
 
-function buildPrompt(req: BookRequest): string {
-  if (req.kind === 'summary') {
-    return [
-      'Faça um resumo deste livro para quem vai estudar e pregar:',
-      '## Visão geral — o objetivo do autor e a ideia central.',
-      '## Principais temas — os assuntos mais importantes, cada um em um tópico, com as páginas.',
-      '## Para a pregação — os esboços ou ensinos que mais rendem uma mensagem, com o texto bíblico usado.',
-    ].join('\n');
+/** Título curto do pedido, para mostrar na conversa. */
+export function requestLabel(req: BookRequest): string {
+  switch (req.kind) {
+    case 'summary':
+      return 'Resumo do livro';
+    case 'themes':
+      return 'Temas do livro';
+    case 'topic':
+      return req.topic;
+    case 'outline':
+      return req.topic ? `Esboço: ${req.topic}` : 'Esboço de pregação';
+    case 'study':
+      return req.topic ? `Estudo: ${req.topic}` : 'Estudo para célula/EBD';
+    case 'followup':
+      return req.question;
   }
-  return [
-    `O que este livro traz sobre: "${req.topic}"?`,
-    'Reúna os trechos, esboços e ensinos relacionados a esse tema, com as páginas e os textos bíblicos citados pelo autor.',
-    'Termine com uma seção "## Para a pregação" com 2 a 4 tópicos de como usar isso numa mensagem.',
-  ].join('\n');
 }
 
-/** Pergunta ao EKS AI sobre o livro enviado. */
-export async function askBook(book: BookFile, req: BookRequest): Promise<string> {
+function buildPrompt(req: BookRequest): string {
+  const subject = (topic?: string) => (topic ? `sobre "${topic}"` : 'sobre o tema principal do livro');
+  switch (req.kind) {
+    case 'summary':
+      return [
+        'Faça um resumo deste livro para quem vai estudar e pregar:',
+        '## Visão geral — o objetivo do autor e a ideia central.',
+        '## Principais temas — os assuntos mais importantes, cada um em um tópico, com as páginas.',
+        '## Para a pregação — os esboços ou ensinos que mais rendem uma mensagem, com o texto bíblico usado.',
+      ].join('\n');
+    case 'themes':
+      return [
+        'Liste os temas, sermões ou capítulos deste livro que rendem uma mensagem ou um estudo.',
+        'Um por linha, exatamente assim: "- Nome do tema (p. 12): uma frase sobre o que o autor ensina".',
+        'Até 15 itens, na ordem em que aparecem no livro. Não escreva nada antes nem depois da lista.',
+      ].join('\n');
+    case 'topic':
+      return [
+        `O que este livro traz sobre: "${req.topic}"?`,
+        'Reúna os trechos, esboços e ensinos relacionados a esse tema, com as páginas e os textos bíblicos citados pelo autor.',
+        'Termine com uma seção "## Para a pregação" com 2 a 4 tópicos de como usar isso numa mensagem.',
+      ].join('\n');
+    case 'outline':
+      return [
+        `Monte um esboço de pregação ${subject(req.topic)}, baseado no que o autor ensina neste livro.`,
+        'Seções: ## Título, ## Texto base, ## Introdução, um ## para cada um dos 3 pontos (explicação, versículos e a página do livro de onde veio a ideia), ## Aplicação e ## Conclusão (terminando com um apelo).',
+      ].join('\n');
+    case 'study':
+      return [
+        `Monte um estudo bíblico para célula ou Escola Bíblica ${subject(req.topic)}, baseado neste livro.`,
+        'Seções: ## Objetivo, ## Texto base, 3 ou 4 tópicos (cada um com ## e explicação curta, versículos e página), ## Perguntas para conversar (4 a 6) e ## Aplicação para a semana.',
+      ].join('\n');
+    case 'followup':
+      return `${req.question}\n\nResponda com base no livro e no que já conversamos.`;
+  }
+}
+
+/** Uma pergunta e resposta anteriores sobre o mesmo livro (a IA lembra delas). */
+export interface BookTurn {
+  prompt: string;
+  answer: string;
+}
+
+/** Só as 3 últimas trocas vão junto, e cada resposta resumida, para não estourar o limite. */
+function historyFor(turns: BookTurn[]): { role: 'user' | 'model'; text: string }[] {
+  return turns.slice(-3).flatMap((t) => [
+    { role: 'user' as const, text: t.prompt },
+    { role: 'model' as const, text: t.answer.slice(0, 3500) },
+  ]);
+}
+
+/** Pergunta ao EKS AI sobre o livro enviado. Devolve o texto pedido e a resposta. */
+export async function askBook(
+  book: BookFile,
+  req: BookRequest,
+  options: { profile?: string; history?: BookTurn[] } = {}
+): Promise<BookTurn> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ASK_TIMEOUT_MS);
+  const prompt = buildPrompt(req);
+  const system = options.profile
+    ? `${SYSTEM_PROMPT}\n\nAdapte a linguagem e a profundidade a esta pessoa:\n${options.profile}`
+    : SYSTEM_PROMPT;
   try {
     const res = await fetch(`${base()}/pdf/ask`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ file: book.file, system: SYSTEM_PROMPT, prompt: buildPrompt(req) }),
+      body: JSON.stringify({ file: book.file, system, prompt, history: historyFor(options.history ?? []) }),
       signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as
@@ -153,7 +223,7 @@ export async function askBook(book: BookFile, req: BookRequest): Promise<string>
       | null;
     if (data?.expired) throw new BookExpiredError(data.error || 'O livro expirou. Envie o PDF de novo.');
     if (!res.ok) throw new AiError(data?.error || `O EKS AI respondeu com erro (${res.status}).`);
-    return data?.content?.trim() ?? '';
+    return { prompt, answer: data?.content?.trim() ?? '' };
   } catch (error) {
     if (error instanceof AiError) throw error;
     if ((error as Error)?.name === 'AbortError') {
@@ -189,8 +259,16 @@ export function answerBlocks(text: string): AnswerBlock[] {
     });
 }
 
-/** HTML para inserir a resposta na anotação. */
-export function answerToHtml(title: string, text: string): string {
+/** Nome do tema num item da lista "Temas do livro" ("Fé (p. 12): ..." → "Fé"). */
+export function themeName(bullet: string): string {
+  return bullet.split(/\s*\(p\.|\s*[:—–]\s/)[0].trim();
+}
+
+/**
+ * HTML para inserir a resposta na anotação. `citations` são os versículos citados, já com o
+ * texto da Bíblia do app (ex.: "João 3:16 — “Porque Deus amou...”").
+ */
+export function answerToHtml(title: string, text: string, citations: string[] = []): string {
   const parts: string[] = [`<h2>${escapeHtml(title)}</h2>`];
   let bullets: string[] = [];
   const flush = () => {
@@ -206,6 +284,10 @@ export function answerToHtml(title: string, text: string): string {
     parts.push(block.type === 'heading' ? `<h3>${escapeHtml(block.text)}</h3>` : `<div>${escapeHtml(block.text)}</div>`);
   }
   flush();
-  parts.push('<div><i>Resumo do livro gerado pelo EKS AI</i></div>');
+  if (citations.length) {
+    parts.push('<h3>Versículos citados</h3>');
+    parts.push(...citations.map((c) => `<blockquote>${escapeHtml(c)}</blockquote>`));
+  }
+  parts.push('<div><i>Gerado pelo EKS AI a partir do livro</i></div>');
   return parts.join('');
 }
