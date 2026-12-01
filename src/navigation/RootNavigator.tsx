@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VersionPicker } from '../components/VersionPicker';
 import { BooksScreen } from '../screens/BooksScreen';
 import { FavoritesListScreen } from '../screens/FavoritesListScreen';
@@ -105,17 +106,26 @@ export function RootNavigator() {
   const { colors } = useTheme();
   // Com o teclado aberto, as abas saem da frente: o espaço fica para o que se escreve.
   const keyboardOpen = useKeyboardOpen();
+  const insets = useSafeAreaInsets();
   const tabScreenOptions = useMemo(
     () => ({
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.textSecondary,
       tabBarHideOnKeyboard: true,
+      // Altura fixa com folga: na web os nomes das abas ficavam cortados embaixo.
       tabBarStyle: keyboardOpen
         ? { display: 'none' as const }
-        : { backgroundColor: colors.surface, borderTopColor: colors.border },
+        : {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            height: 64 + insets.bottom,
+            paddingTop: 6,
+            paddingBottom: 8 + insets.bottom,
+          },
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const, marginTop: 2 },
     }),
-    [colors, keyboardOpen]
+    [colors, keyboardOpen, insets.bottom]
   );
 
   return (
