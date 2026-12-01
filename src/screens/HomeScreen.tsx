@@ -308,7 +308,7 @@ export function HomeScreen({ navigation }: Props) {
       </View>
 
       {/* Quiz "Sua jornada": o EKS AI se adapta à fase da fé e ao ministério da pessoa. */}
-      <Pressable style={[styles.card, styles.continueCard]} onPress={() => navigation.navigate('Quiz')}>
+      <Pressable style={({ pressed }) => [styles.card, styles.continueCard, pressed && styles.cardPressed]} onPress={() => navigation.navigate('Quiz')}>
         <View style={styles.continueIcon}>
           <Ionicons name="leaf" size={22} color={colors.primary} />
         </View>
@@ -324,7 +324,7 @@ export function HomeScreen({ navigation }: Props) {
         <Ionicons name={profile ? 'refresh' : 'arrow-forward'} size={20} color={colors.primary} />
       </Pressable>
 
-      <Pressable style={[styles.card, styles.continueCard]} onPress={openContinueReading}>
+      <Pressable style={({ pressed }) => [styles.card, styles.continueCard, pressed && styles.cardPressed]} onPress={openContinueReading}>
         <View style={styles.continueIcon}>
           <Ionicons name="book" size={22} color={colors.primary} />
         </View>
@@ -339,7 +339,7 @@ export function HomeScreen({ navigation }: Props) {
 
       <View style={styles.shortcuts}>
         {shortcuts.map((item) => (
-          <Pressable key={item.label} style={styles.shortcut} onPress={item.onPress}>
+          <Pressable key={item.label} style={({ pressed }) => [styles.shortcut, pressed && styles.cardPressed]} onPress={item.onPress}>
             <Ionicons name={item.icon} size={22} color={colors.primary} />
             <Text style={styles.shortcutLabel}>{item.label}</Text>
           </Pressable>
@@ -484,6 +484,8 @@ function createStyles(colors: ThemeColors) {
     continueTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
 
     shortcuts: { flexDirection: 'row', gap: 10 },
+    // Ao tocar, o cartão "afunda" um pouco: a pessoa sente que o toque pegou.
+    cardPressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
     shortcut: {
       flex: 1,
       alignItems: 'center',
