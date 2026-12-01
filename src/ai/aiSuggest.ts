@@ -18,13 +18,24 @@ export async function aiSuggestVerses(
   db: SQLiteDatabase,
   engine: AiEngine,
   text: string,
-  skip: Set<string>
+  skip: Set<string>,
+  /** Perfil do quiz: para o recém-convertido, versículos das bases da fé (opcional). */
+  profile = ''
 ): Promise<SuggestionItem[]> {
   const answer = await aiChat(
     engine,
     [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `Anotação:\n${text.slice(0, 3000)}\n\nIndique até 6 versículos.` },
+      {
+        role: 'user',
+        content: [
+          `Anotação:\n${text.slice(0, 3000)}`,
+          profile ? `Escolha e explique pensando nesta pessoa:\n${profile}` : '',
+          'Indique até 6 versículos.',
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+      },
     ],
     { json: true, temperature: 0.4 }
   );
