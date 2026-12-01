@@ -115,7 +115,7 @@ export function AssistantSheet({
           <View style={styles.barRow}>
             <EksBadge size={17} />
             <Text style={styles.barText}>EKS AI</Text>
-            <Text style={styles.barSub}>versículos · esboço</Text>
+            <Text style={styles.barSub}>versículos · esboço · livros</Text>
             <View style={styles.flex} />
             {status ? <Text style={styles.status}>{status}</Text> : null}
             <Ionicons name="chevron-up" size={16} color={colors.textSecondary} />
