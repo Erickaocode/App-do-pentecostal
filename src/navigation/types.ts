@@ -3,6 +3,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type HomeStackParamList = {
   Home: undefined;
   FavoritesList: undefined;
+  Quiz: undefined;
 };
 
 export type BibleStackParamList = {

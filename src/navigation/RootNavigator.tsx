@@ -9,6 +9,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { NoteEditorScreen } from '../screens/NoteEditorScreen';
 import { NotesListScreen } from '../screens/NotesListScreen';
 import { PlansScreen } from '../screens/PlansScreen';
+import { QuizScreen } from '../screens/QuizScreen';
 import { ReadingScreen } from '../screens/ReadingScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { useTheme } from '../context/ThemeContext';
@@ -53,6 +54,7 @@ function HomeStackNavigator() {
         component={FavoritesListScreen}
         options={{ title: 'Favoritos' }}
       />
+      <HomeStack.Screen name="Quiz" component={QuizScreen} options={{ title: 'Sua jornada' }} />
     </HomeStack.Navigator>
   );
 }
