@@ -29,7 +29,7 @@ function corsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': allowed && origin ? origin : ALLOWED_ORIGINS[0],
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-File-Name',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
     allowed: String(allowed),
@@ -51,7 +51,8 @@ export default {
 
     if (request.method === 'OPTIONS') return reply(204, null, cors);
     if (url.pathname === '/health') return reply(200, { ok: true, model: env.AI_MODEL }, cors);
-    if (url.pathname !== '/chat' || request.method !== 'POST') {
+    const pdfRoute = PDF_ROUTES[url.pathname];
+    if ((url.pathname !== '/chat' && !pdfRoute) || request.method !== 'POST') {
       return reply(404, { error: 'Não encontrado.' }, cors);
     }
     if (cors.allowed !== 'true') return reply(403, { error: 'Origem não permitida.' }, cors);
@@ -65,6 +66,8 @@ export default {
         return reply(429, { error: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' }, cors);
       }
     }
+
+    if (pdfRoute) return pdfRoute(request, env, cors);
 
     let input;
     try {
@@ -121,4 +124,152 @@ export default {
     if (typeof content !== 'string') return reply(502, { error: 'Resposta inesperada do EKS AI.' }, cors);
     return reply(200, { content }, cors);
   },
+};
+
+// ---------------------------------------------------------------------------
+// Livros em PDF: a pessoa manda o PDF uma vez (POST /pdf) e depois faz quantas perguntas
+// quiser sobre ele (POST /pdf/ask). O arquivo fica no Google (Files API do Gemini) e é
+// apagado sozinho em 48 horas, ou antes, quando o app chama POST /pdf/delete.
+// ---------------------------------------------------------------------------
+
+const GEMINI_API = 'https://generativelanguage.googleapis.com';
+/** Limite do Gemini para PDF: 50 MB e até 1.000 páginas. */
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
+const MAX_PDF_PROMPT_CHARS = 6000;
+const MAX_PDF_OUTPUT_TOKENS = 8192;
+const FILE_NAME = /^files\/[a-z0-9-]{1,64}$/;
+
+function geminiModels(env) {
+  return [env.AI_MODEL, ...String(env.AI_FALLBACK_MODELS || '').split(',')]
+    .map((m) => m && m.trim())
+    .filter(Boolean);
+}
+
+async function uploadPdf(request, env, cors) {
+  const bytes = await request.arrayBuffer().catch(() => null);
+  if (!bytes || bytes.byteLength === 0) return reply(400, { error: 'Nenhum PDF recebido.' }, cors);
+  if (bytes.byteLength > MAX_PDF_BYTES) {
+    return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
+  }
+  // Todo PDF começa com "%PDF".
+  const head = new Uint8Array(bytes, 0, 4);
+  if (String.fromCharCode(...head) !== '%PDF') {
+    return reply(415, { error: 'Esse arquivo não é um PDF.' }, cors);
+  }
+  let displayName = 'livro.pdf';
+  try {
+    displayName = decodeURIComponent(request.headers.get('X-File-Name') || '').slice(0, 120) || displayName;
+  } catch {}
+
+  const start = await fetch(`${GEMINI_API}/upload/v1beta/files`, {
+    method: 'POST',
+    headers: {
+      'x-goog-api-key': env.AI_API_KEY,
+      'X-Goog-Upload-Protocol': 'resumable',
+      'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(bytes.byteLength),
+      'X-Goog-Upload-Header-Content-Type': 'application/pdf',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ file: { display_name: displayName } }),
+  }).catch(() => null);
+  const uploadUrl = start?.ok ? start.headers.get('x-goog-upload-url') : null;
+  if (!uploadUrl) return reply(502, { error: 'Não foi possível enviar o PDF ao EKS AI.' }, cors);
+
+  const done = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'X-Goog-Upload-Offset': '0',
+      'X-Goog-Upload-Command': 'upload, finalize',
+    },
+    body: bytes,
+  }).catch(() => null);
+  let file = done?.ok ? (await done.json().catch(() => null))?.file : null;
+  if (!file?.name) return reply(502, { error: 'Não foi possível enviar o PDF ao EKS AI.' }, cors);
+
+  // PDFs grandes passam um tempinho "processando" antes de poderem ser lidos.
+  for (let i = 0; i < 20 && file.state === 'PROCESSING'; i++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const res = await fetch(`${GEMINI_API}/v1beta/${file.name}`, {
+      headers: { 'x-goog-api-key': env.AI_API_KEY },
+    }).catch(() => null);
+    if (res?.ok) file = (await res.json().catch(() => null)) ?? file;
+  }
+  if (file.state === 'FAILED') {
+    return reply(422, { error: 'O EKS AI não conseguiu ler esse PDF.' }, cors);
+  }
+  return reply(200, { file: file.name, expiresAt: file.expirationTime ?? null }, cors);
+}
+
+async function askPdf(request, env, cors) {
+  const input = await request.json().catch(() => null);
+  const file = typeof input?.file === 'string' ? input.file : '';
+  const system = typeof input?.system === 'string' ? input.system : '';
+  const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
+  if (!FILE_NAME.test(file) || !prompt) return reply(400, { error: 'Pedido inválido.' }, cors);
+  if (system.length + prompt.length > MAX_PDF_PROMPT_CHARS) {
+    return reply(413, { error: 'Pergunta grande demais.' }, cors);
+  }
+
+  const body = JSON.stringify({
+    ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { file_data: { mime_type: 'application/pdf', file_uri: `${GEMINI_API}/v1beta/${file}` } },
+          { text: prompt },
+        ],
+      },
+    ],
+    generationConfig: { temperature: 0.4, maxOutputTokens: MAX_PDF_OUTPUT_TOKENS },
+  });
+
+  let upstream = null;
+  for (const model of geminiModels(env)) {
+    upstream = await fetch(`${GEMINI_API}/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.AI_API_KEY, 'Content-Type': 'application/json' },
+      body,
+    }).catch(() => null);
+    if (!upstream) continue;
+    // 403/400 aqui quase sempre é o arquivo que já expirou: não adianta trocar de modelo.
+    if ([400, 403].includes(upstream.status)) break;
+    if (![404, 429, 500, 503].includes(upstream.status)) break;
+  }
+
+  if (!upstream) return reply(502, { error: 'O EKS AI está fora do ar agora.' }, cors);
+  if (upstream.status === 429) {
+    return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
+  }
+  if (upstream.status === 400 || upstream.status === 403) {
+    return reply(410, { error: 'O livro expirou no EKS AI. Envie o PDF de novo.', expired: true }, cors);
+  }
+  if (!upstream.ok) return reply(502, { error: `O EKS AI respondeu com erro (${upstream.status}).` }, cors);
+
+  const data = await upstream.json().catch(() => null);
+  const content = (data?.candidates?.[0]?.content?.parts ?? [])
+    .filter((p) => typeof p.text === 'string' && !p.thought)
+    .map((p) => p.text)
+    .join('')
+    .trim();
+  if (!content) return reply(502, { error: 'O EKS AI não conseguiu responder sobre esse livro.' }, cors);
+  return reply(200, { content }, cors);
+}
+
+async function deletePdf(request, env, cors) {
+  const input = await request.json().catch(() => null);
+  const file = typeof input?.file === 'string' ? input.file : '';
+  if (!FILE_NAME.test(file)) return reply(400, { error: 'Pedido inválido.' }, cors);
+  await fetch(`${GEMINI_API}/v1beta/${file}`, {
+    method: 'DELETE',
+    headers: { 'x-goog-api-key': env.AI_API_KEY },
+  }).catch(() => null);
+  return reply(200, { ok: true }, cors);
+}
+
+const PDF_ROUTES = {
+  '/pdf': uploadPdf,
+  '/pdf/ask': askPdf,
+  '/pdf/delete': deletePdf,
 };
