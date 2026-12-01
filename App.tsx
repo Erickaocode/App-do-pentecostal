@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SermonTimerBadge } from './src/components/SermonTimerBadge';
 import { BibleProvider } from './src/context/BibleContext';
 import { PlanProvider } from './src/context/PlanContext';
+import { ProfileProvider } from './src/context/ProfileContext';
 import { SermonTimerProvider } from './src/context/SermonTimerContext';
 import { UserDbProvider } from './src/db/UserDbProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
@@ -68,7 +69,9 @@ export default function App() {
         <BibleProvider fallback={<LoadingScreen />}>
           <ThemeProvider>
             <PlanProvider>
-              <ThemedApp />
+              <ProfileProvider>
+                <ThemedApp />
+              </ProfileProvider>
             </PlanProvider>
           </ThemeProvider>
         </BibleProvider>
