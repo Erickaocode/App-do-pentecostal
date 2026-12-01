@@ -62,9 +62,9 @@ function TabIcon({
   return (
     <View
       style={{
-        width: 56,
-        height: 30,
-        borderRadius: 15,
+        width: 52,
+        height: 28,
+        borderRadius: 14,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: focused ? colors.surfaceAlt : 'transparent',
@@ -149,11 +149,11 @@ export function RootNavigator() {
         : {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
-            height: 64 + insets.bottom,
-            paddingTop: 6,
+            height: 70 + insets.bottom,
+            paddingTop: 8,
             paddingBottom: 8 + insets.bottom,
           },
-      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const, marginTop: 2 },
+      tabBarLabelStyle: { fontSize: 11, lineHeight: 15, fontWeight: '600' as const, marginTop: 4, flexShrink: 0 },
     }),
     [colors, keyboardOpen, insets.bottom]
   );
