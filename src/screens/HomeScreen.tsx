@@ -17,6 +17,8 @@ import {
   type LastReading,
 } from '../db/userQueries';
 import { useBible } from '../context/BibleContext';
+import { useProfile } from '../context/ProfileContext';
+import { profileTags } from '../profile/quiz';
 import { useTheme } from '../context/ThemeContext';
 import type { HomeStackParamList } from '../navigation/types';
 import type { ThemeColors } from '../theme';
@@ -69,6 +71,7 @@ export function HomeScreen({ navigation }: Props) {
   const { db, version } = useBible();
   const userDb = useUserDb();
   const { colors, scheme, toggleScheme } = useTheme();
+  const { profile } = useProfile();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   // As frases animadas param quando a pessoa sai da tela Início.
@@ -303,6 +306,23 @@ export function HomeScreen({ navigation }: Props) {
           })}
         </View>
       </View>
+
+      {/* Quiz "Sua jornada": o EKS AI se adapta à fase da fé e ao ministério da pessoa. */}
+      <Pressable style={[styles.card, styles.continueCard]} onPress={() => navigation.navigate('Quiz')}>
+        <View style={styles.continueIcon}>
+          <Ionicons name="leaf" size={22} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardEyebrow}>{profile ? 'Sua jornada' : 'Quiz de 1 minuto'}</Text>
+          <Text style={styles.continueTitle}>
+            {profile ? profileTags(profile).join(' · ') : 'Descubra sua jornada na fé'}
+          </Text>
+          <Text style={styles.cardSubtitle}>
+            {profile ? 'Toque para refazer o quiz' : 'O EKS AI passa a falar do seu jeito'}
+          </Text>
+        </View>
+        <Ionicons name={profile ? 'refresh' : 'arrow-forward'} size={20} color={colors.primary} />
+      </Pressable>
 
       <Pressable style={[styles.card, styles.continueCard]} onPress={openContinueReading}>
         <View style={styles.continueIcon}>
