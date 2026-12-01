@@ -57,6 +57,7 @@ const PLANS: Plan[] = [
       'Sugestões do EKS AI sem limite',
       'Esboços de pregação do EKS AI',
       'EKS AI no seu estilo de pregar',
+      'Resumo de livros em PDF pelo EKS AI',
       'Integração com o Holyrics',
       'Suporte prioritário',
     ],
