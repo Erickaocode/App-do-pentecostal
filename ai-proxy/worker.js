@@ -135,7 +135,9 @@ export default {
 const GEMINI_API = 'https://generativelanguage.googleapis.com';
 /** Limite do Gemini para PDF: 50 MB e até 1.000 páginas. */
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
-const MAX_PDF_PROMPT_CHARS = 6000;
+const MAX_PDF_PROMPT_CHARS = 30000;
+/** Conversa sobre o livro: até 6 mensagens anteriores (perguntas e respostas). */
+const MAX_PDF_HISTORY = 6;
 const MAX_PDF_OUTPUT_TOKENS = 8192;
 const FILE_NAME = /^files\/[a-z0-9-]{1,64}$/;
 
@@ -207,21 +209,30 @@ async function askPdf(request, env, cors) {
   const system = typeof input?.system === 'string' ? input.system : '';
   const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
   if (!FILE_NAME.test(file) || !prompt) return reply(400, { error: 'Pedido inválido.' }, cors);
-  if (system.length + prompt.length > MAX_PDF_PROMPT_CHARS) {
+  const history = Array.isArray(input?.history)
+    ? input.history
+        .filter((m) => m && ['user', 'model'].includes(m.role) && typeof m.text === 'string' && m.text.trim())
+        .slice(-MAX_PDF_HISTORY)
+    : [];
+  // A conversa precisa começar com a pessoa falando (é ali que o livro vai junto).
+  while (history.length && history[0].role !== 'user') history.shift();
+  const size = system.length + prompt.length + history.reduce((n, m) => n + m.text.length, 0);
+  if (size > MAX_PDF_PROMPT_CHARS) {
     return reply(413, { error: 'Pergunta grande demais.' }, cors);
   }
 
   const body = JSON.stringify({
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          { file_data: { mime_type: 'application/pdf', file_uri: `${GEMINI_API}/v1beta/${file}` } },
-          { text: prompt },
-        ],
-      },
-    ],
+    // O livro vai na primeira mensagem da conversa; as seguintes são só texto.
+    contents: [...history, { role: 'user', text: prompt }].map((m, i) => ({
+      role: m.role,
+      parts: [
+        ...(i === 0
+          ? [{ file_data: { mime_type: 'application/pdf', file_uri: `${GEMINI_API}/v1beta/${file}` } }]
+          : []),
+        { text: m.text },
+      ],
+    })),
     generationConfig: { temperature: 0.4, maxOutputTokens: MAX_PDF_OUTPUT_TOKENS },
   });
 
