@@ -8,12 +8,15 @@ const fs = require('fs');
 const path = require('path');
 
 const PWA_DIR = process.env.PWA_DIR || 'web/app';
+// Por enquanto o app web sai como Vitalício para todos (até a cobrança existir).
+// Para voltar ao normal: EXPO_PUBLIC_EDITION=publico npm run export:pwa
+const EDITION = process.env.EXPO_PUBLIC_EDITION || 'vitalicio';
 const OUT_DIR = path.join(__dirname, '..', PWA_DIR);
 
 execSync(`npx expo export --platform web --clear --output-dir ${PWA_DIR}`, {
   stdio: 'inherit',
   cwd: path.join(__dirname, '..'),
-  env: { ...process.env, WEB_BASE_URL: `/App-do-pentecostal/${PWA_DIR}` },
+  env: { ...process.env, EXPO_PUBLIC_EDITION: EDITION, WEB_BASE_URL: `/App-do-pentecostal/${PWA_DIR}` },
 });
 
 function listFiles(dir) {
