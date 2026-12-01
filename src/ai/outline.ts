@@ -41,6 +41,8 @@ export interface OutlineRequest {
   notes?: string;
   /** Trechos de anotações antigas da pessoa, para a IA imitar o jeito dela pregar (opcional). */
   style?: string;
+  /** Perfil do quiz "Sua jornada": a IA ajusta linguagem e profundidade (opcional). */
+  profile?: string;
 }
 
 /** Mesmo formato das citações inseridas pelas sugestões (as sugestões ignoram essas linhas). */
@@ -173,6 +175,10 @@ function userPrompt(req: OutlineRequest, hints: VerseWithBook[]): string {
     req.notes?.trim() ? `Anotações do pregador (siga esta linha):\n${req.notes.trim().slice(0, 1500)}` : '',
     req.style?.trim()
       ? `Trechos de anotações antigas deste pregador. Imite o estilo, o vocabulário e o jeito de organizar as ideias, sem copiar o conteúdo:\n${req.style.trim().slice(0, 2400)}`
+      : '',
+    req.profile?.trim()
+      ? `Adapte a linguagem, a profundidade e as dicas a esta pessoa:
+${req.profile.trim()}`
       : '',
     hints.length
       ? `Versículos que combinam com o tema (use se fizer sentido):\n${hints.map(verseLabel).join(', ')}`
