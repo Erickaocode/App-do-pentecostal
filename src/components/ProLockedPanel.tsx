@@ -6,10 +6,18 @@ import type { ThemeColors } from '../theme';
 
 interface Props {
   onSeePlans: () => void;
+  /** Padrão: o texto do esboço. */
+  title?: string;
+  text?: string;
 }
 
-/** No lugar do esboço, para quem ainda não é do plano Pro. */
-export function ProLockedPanel({ onSeePlans }: Props) {
+const OUTLINE_TITLE = 'Esboços de pregação no plano Pro';
+const OUTLINE_TEXT =
+  'O EKS AI monta o esboço completo a partir do seu tema: introdução, pontos com versículos, ' +
+  'aplicação, conclusão e dicas para pregar.';
+
+/** No lugar de um recurso Pro (esboço, livros), para quem ainda não é do plano Pro. */
+export function ProLockedPanel({ onSeePlans, title = OUTLINE_TITLE, text = OUTLINE_TEXT }: Props) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -18,11 +26,8 @@ export function ProLockedPanel({ onSeePlans }: Props) {
       <View style={styles.iconWrap}>
         <Ionicons name="diamond" size={22} color={colors.primary} />
       </View>
-      <Text style={styles.title}>Esboços de pregação no plano Pro</Text>
-      <Text style={styles.text}>
-        O EKS AI monta o esboço completo a partir do seu tema: introdução, pontos com versículos,
-        aplicação, conclusão e dicas para pregar.
-      </Text>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.text}>{text}</Text>
       <Pressable
         onPress={onSeePlans}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
