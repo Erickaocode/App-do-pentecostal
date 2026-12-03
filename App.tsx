@@ -53,7 +53,15 @@ function ThemedApp() {
       </NavigationContainer>
       <SermonTimerBadge
         onPress={() => {
-          if (navigationRef.isReady()) navigationRef.navigate('AnotacoesTab' as never);
+          if (!navigationRef.isReady()) return;
+          // A anotação com o cronômetro ainda aberta na aba: volta para ela. Se já foi
+          // fechada, abre o editor, que tem os controles para pausar e parar o tempo.
+          const tab = navigationRef.getRootState()?.routes.find((r) => r.name === 'AnotacoesTab');
+          const notesState = tab?.state;
+          const top = notesState?.routes[notesState.index ?? notesState.routes.length - 1];
+          const nav = navigationRef as unknown as { navigate: (...args: unknown[]) => void };
+          if (top?.name === 'NoteEditor') nav.navigate('AnotacoesTab');
+          else nav.navigate('AnotacoesTab', { screen: 'NoteEditor', params: {}, initial: false });
         }}
       />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
