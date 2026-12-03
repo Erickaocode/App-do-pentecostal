@@ -99,93 +99,95 @@ export function AssistantSheet({
     [drag, onOpenChange]
   );
 
-  // Escondido continua montado: desmontar apagaria o que a pessoa digitou no esboço.
-  if (!open) {
-    return (
-      <Animated.View
-        style={[styles.bar, hidden && styles.gone, { transform: [{ translateY: drag }] }]}
-        {...pan.panHandlers}
+  // Recolhido, o conteúdo continua montado (só escondido): desmontar apagaria o esboço
+  // gerado e o que a pessoa digitou, e reabrir pediria tudo de novo à IA.
+  const bar = open ? null : (
+    <Animated.View
+      style={[styles.bar, hidden && styles.gone, { transform: [{ translateY: drag }] }]}
+      {...pan.panHandlers}
+    >
+      <Pressable
+        style={styles.barMain}
+        onPress={() => onOpenChange(true)}
+        accessibilityLabel="Abrir o EKS AI"
       >
-        <Pressable
-          style={styles.barMain}
-          onPress={() => onOpenChange(true)}
-          accessibilityLabel="Abrir o EKS AI"
-        >
-          <View style={styles.grabber} />
-          <View style={styles.barRow}>
-            <EksBadge size={17} />
-            <Text style={styles.barText}>EKS AI</Text>
-            <Text style={styles.barSub}>versículos · esboço · livros</Text>
-            <View style={styles.flex} />
-            {status ? <Text style={styles.status}>{status}</Text> : null}
-            <Ionicons name="chevron-up" size={16} color={colors.textSecondary} />
-          </View>
-        </Pressable>
-      </Animated.View>
-    );
-  }
+        <View style={styles.grabber} />
+        <View style={styles.barRow}>
+          <EksBadge size={17} />
+          <Text style={styles.barText}>EKS AI</Text>
+          <Text style={styles.barSub}>versículos · esboço · livros</Text>
+          <View style={styles.flex} />
+          {status ? <Text style={styles.status}>{status}</Text> : null}
+          <Ionicons name="chevron-up" size={16} color={colors.textSecondary} />
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
 
   return (
-    <Animated.View
-      style={[
-        styles.sheet,
-        expanded && styles.sheetExpanded,
-        hidden && styles.gone,
-        { transform: [{ translateY: drag }] },
-      ]}
-    >
-      {/* Área de arrastar: puxe para baixo para tirar o assistente da frente. */}
-      <View {...pan.panHandlers} style={styles.handleArea}>
-        <View style={styles.grabber} />
-        <View style={styles.tabsRow}>
-          {/* Rola para o lado: em celular estreito as abas não cabem todas. */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.flex}
-            contentContainerStyle={styles.tabsScroll}
-          >
-          {tabs.map((tab) => {
-            const active = tab.key === activeTab;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => onTabChange(tab.key)}
-                style={[styles.tab, active && styles.tabActive]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-              >
-                <Ionicons name={tab.icon} size={15} color={active ? colors.surface : colors.primary} />
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
-              </Pressable>
-            );
-          })}
-          </ScrollView>
-          <Pressable
-            onPress={() => onOpenChange(false)}
-            hitSlop={10}
-            style={styles.close}
-            accessibilityLabel="Recolher assistente"
-          >
-            <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-      </View>
-
-      <ScrollView
-        ref={scrollRef}
-        style={expanded ? styles.scrollExpanded : styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+    <>
+      {bar}
+      <Animated.View
+        style={[
+          styles.sheet,
+          expanded && styles.sheetExpanded,
+          (hidden || !open) && styles.gone,
+          { transform: [{ translateY: drag }] },
+        ]}
       >
-        {/* Todas as abas ficam montadas: trocar de aba não perde o que já foi gerado. */}
-        {tabs.map((tab) => (
-          <View key={tab.key} style={tab.key === activeTab ? undefined : styles.hiddenTab}>
-            {tab.content}
+        {/* Área de arrastar: puxe para baixo para tirar o assistente da frente. */}
+        <View {...pan.panHandlers} style={styles.handleArea}>
+          <View style={styles.grabber} />
+          <View style={styles.tabsRow}>
+            {/* Rola para o lado: em celular estreito as abas não cabem todas. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.flex}
+              contentContainerStyle={styles.tabsScroll}
+            >
+            {tabs.map((tab) => {
+              const active = tab.key === activeTab;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => onTabChange(tab.key)}
+                  style={[styles.tab, active && styles.tabActive]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Ionicons name={tab.icon} size={15} color={active ? colors.surface : colors.primary} />
+                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+                </Pressable>
+              );
+            })}
+            </ScrollView>
+            <Pressable
+              onPress={() => onOpenChange(false)}
+              hitSlop={10}
+              style={styles.close}
+              accessibilityLabel="Recolher assistente"
+            >
+              <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+            </Pressable>
           </View>
-        ))}
-      </ScrollView>
-    </Animated.View>
+        </View>
+
+        <ScrollView
+          ref={scrollRef}
+          style={expanded ? styles.scrollExpanded : styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Todas as abas ficam montadas: trocar de aba não perde o que já foi gerado. */}
+          {tabs.map((tab) => (
+            <View key={tab.key} style={tab.key === activeTab ? undefined : styles.hiddenTab}>
+              {tab.content}
+            </View>
+          ))}
+        </ScrollView>
+      </Animated.View>
+    </>
   );
 }
 
