@@ -14,6 +14,22 @@ import { useUserDb } from '../db/UserDbProvider';
 import { suggestVerses, type SuggestionGroup } from '../suggest/suggestVerses';
 import type { ThemeColors } from '../theme';
 
+/**
+ * A referência aparece inteira no texto? "João 3:16" não conta como "João 3:1",
+ * nem "1 João 4:8" como "João 4:8".
+ */
+function isCited(text: string, verse: VerseWithBook): boolean {
+  const ref = `${verse.book_name} ${verse.chapter}:${verse.verse}`;
+  for (let i = text.indexOf(ref); i >= 0; i = text.indexOf(ref, i + 1)) {
+    const before = text.slice(Math.max(0, i - 2), i);
+    const after = text.charAt(i + ref.length);
+    if (/\d/.test(after)) continue; // "João 3:16" procurando "João 3:1"
+    if (/[A-Za-zÀ-ÿ\d]$/.test(before) || /\d $/.test(before)) continue; // "1 João 4:8"
+    return true;
+  }
+  return false;
+}
+
 /** Com menos que isso ainda não dá para entender do que a anotação fala. */
 const MIN_TEXT_LENGTH = 12;
 
@@ -126,7 +142,7 @@ export function VerseSuggestions({
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        ({ verse }) => !citedText.includes(`${verse.book_name} ${verse.chapter}:${verse.verse}`)
+        ({ verse }) => !isCited(citedText, verse)
       ),
     }))
     .filter((group) => group.items.length > 0);
