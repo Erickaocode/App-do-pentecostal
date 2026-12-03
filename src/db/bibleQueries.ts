@@ -20,14 +20,6 @@ export function getChapterVerses(
   );
 }
 
-export function searchVerses(db: SQLiteDatabase, term: string): Promise<BibleVerse[]> {
-  const like = `%${term.trim()}%`;
-  return db.getAllAsync<BibleVerse>(
-    'SELECT * FROM verses WHERE text LIKE ? ORDER BY book_order ASC, chapter ASC, verse ASC LIMIT 200',
-    like
-  );
-}
-
 export function getBookByAbbrev(db: SQLiteDatabase, abbrev: string): Promise<BibleBook | null> {
   return db.getFirstAsync<BibleBook>('SELECT * FROM books WHERE abbrev = ?', abbrev);
 }
@@ -120,13 +112,13 @@ export async function searchRelatedVerses(
   return searchRelatedVersesByLike(db, words, limit);
 }
 
-/** A Bíblia inteira na memória, já sem acentos, para a busca sem FTS5 (versão web). */
+/** A Bíblia inteira na memória, em ordem e já sem acentos, para a busca sem FTS5 (versão web). */
 const plainBibles = new WeakMap<SQLiteDatabase, Promise<{ verse: VerseWithBook; plain: string }[]>>();
 function plainBible(db: SQLiteDatabase) {
   let promise = plainBibles.get(db);
   if (!promise) {
     promise = db
-      .getAllAsync<VerseWithBook>(VERSE_WITH_BOOK)
+      .getAllAsync<VerseWithBook>(`${VERSE_WITH_BOOK} ORDER BY v.book_order, v.chapter, v.verse`)
       .then((rows) => rows.map((verse) => ({ verse, plain: ` ${normalize(verse.text)} ` })));
     plainBibles.set(db, promise);
     promise.catch(() => plainBibles.delete(db));
@@ -161,6 +153,41 @@ async function searchRelatedVersesByLike(
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((entry) => entry.verse);
+}
+
+const SEARCH_LIMIT = 200;
+
+/**
+ * Busca da Bíblia sem diferenciar acentos nem maiúsculas: "espirito" acha "Espírito".
+ * Procura a expressão a partir do começo de uma palavra ("amor" acha "amores").
+ */
+export async function searchVerses(db: SQLiteDatabase, term: string): Promise<VerseWithBook[]> {
+  const plain = normalize(term);
+  if (!plain) return [];
+  if (await ensureSearchIndex(db)) {
+    return db.getAllAsync<VerseWithBook>(
+      `SELECT v.*, b.name AS book_name
+       FROM verses_fts f
+       JOIN verses v ON v.id = f.rowid
+       JOIN books b ON b.abbrev = v.book_abbrev
+       WHERE verses_fts MATCH ?
+       ORDER BY v.book_order ASC, v.chapter ASC, v.verse ASC
+       LIMIT ?`,
+      `"${plain}"*`,
+      SEARCH_LIMIT
+    );
+  }
+  // Sem FTS5 (versão web): a mesma busca na Bíblia sem acentos que fica na memória.
+  const needle = ` ${plain}`;
+  const bible = await plainBible(db);
+  const found: VerseWithBook[] = [];
+  for (const entry of bible) {
+    if (entry.plain.includes(needle)) {
+      found.push(entry.verse);
+      if (found.length === SEARCH_LIMIT) break;
+    }
+  }
+  return found;
 }
 
 export async function getVersesByRefs(

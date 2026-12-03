@@ -1,12 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { getBookByAbbrev, searchVerses } from '../db/bibleQueries';
+import { searchVerses, type VerseWithBook } from '../db/bibleQueries';
 import type { BibleStackParamList } from '../navigation/types';
 import { useBibleDb } from '../context/BibleContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
-import type { BibleVerse } from '../types';
 
 type Props = NativeStackScreenProps<BibleStackParamList, 'Search'>;
 
@@ -16,7 +15,7 @@ const SEARCH_DELAY_MS = 300;
 export function SearchScreen({ navigation }: Props) {
   const db = useBibleDb();
   const [term, setTerm] = useState('');
-  const [results, setResults] = useState<BibleVerse[]>([]);
+  const [results, setResults] = useState<VerseWithBook[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const { colors } = useTheme();
@@ -40,6 +39,10 @@ export function SearchScreen({ navigation }: Props) {
         if (request !== searchRequest.current) return;
         setResults(rows);
         setSearched(true);
+      } catch {
+        if (request !== searchRequest.current) return;
+        setResults([]);
+        setSearched(true);
       } finally {
         if (request === searchRequest.current) setLoading(false);
       }
@@ -47,11 +50,10 @@ export function SearchScreen({ navigation }: Props) {
     return () => clearTimeout(timer);
   }, [db, term]);
 
-  async function openVerse(verse: BibleVerse) {
-    const book = await getBookByAbbrev(db, verse.book_abbrev);
+  function openVerse(verse: VerseWithBook) {
     navigation.navigate('Reading', {
       bookAbbrev: verse.book_abbrev,
-      bookName: book?.name ?? verse.book_abbrev,
+      bookName: verse.book_name,
       chapter: verse.chapter,
       focusVerse: verse.verse,
     });
@@ -80,7 +82,7 @@ export function SearchScreen({ navigation }: Props) {
         renderItem={({ item }) => (
           <Pressable style={styles.resultRow} onPress={() => openVerse(item)}>
             <Text style={styles.resultRef}>
-              {item.book_abbrev} {item.chapter}:{item.verse}
+              {item.book_name} {item.chapter}:{item.verse}
             </Text>
             <Text style={styles.resultText} numberOfLines={2}>
               {item.text}
