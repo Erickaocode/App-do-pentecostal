@@ -216,16 +216,17 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const latestRef = useRef({ title, content, plain, verseRef });
   latestRef.current = { title, content, plain, verseRef };
   // Fila de gravações: impede que duas gravações seguidas criem notas duplicadas.
-  const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const saveChainRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const persist = useCallback((): Promise<void> => {
+  /** Grava o que está na tela; resolve `false` se a gravação falhar. */
+  const persist = useCallback((): Promise<boolean> => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    const run = async () => {
-      if (deletedRef.current) return;
+    const run = async (): Promise<boolean> => {
+      if (deletedRef.current) return true;
       const { title: t, content: c, plain: p, verseRef: ref } = latestRef.current;
       if (!p.trim()) {
         // Nota criada automaticamente nesta tela e depois apagada: não deixa uma nota vazia.
@@ -235,12 +236,12 @@ export function NoteEditorScreen({ route, navigation }: Props) {
           createdHereRef.current = false;
           lastSavedRef.current = null;
         }
-        return;
+        return true;
       }
       const finalTitle =
         t.trim() || (ref ? `${ref.bookName} ${ref.chapter}:${ref.verse}` : 'Anotação');
       const snapshot = JSON.stringify([finalTitle, c]);
-      if (snapshot === lastSavedRef.current) return;
+      if (snapshot === lastSavedRef.current) return true;
       setSaveStatus('saving');
       try {
         if (savedIdRef.current) {
@@ -255,11 +256,16 @@ export function NoteEditorScreen({ route, navigation }: Props) {
         }
         lastSavedRef.current = snapshot;
         setSaveStatus('saved');
+        return true;
       } catch {
         setSaveStatus('error');
+        return false;
       }
     };
-    saveChainRef.current = saveChainRef.current.then(run).catch(() => setSaveStatus('error'));
+    saveChainRef.current = saveChainRef.current.then(run).catch(() => {
+      setSaveStatus('error');
+      return false;
+    });
     return saveChainRef.current;
   }, [db]);
 
@@ -289,9 +295,17 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   }, [loaded, navigation, persist]);
 
   useEffect(() => {
-    if (noteId) {
-      getNote(db, noteId).then((note) => {
-        if (!note) return;
+    if (!noteId) return;
+    let cancelled = false;
+    getNote(db, noteId)
+      .then((note) => {
+        if (cancelled) return;
+        if (!note) {
+          // A anotação foi excluída (ex.: em outro aparelho ou por um link antigo).
+          showMessage('Anotação não encontrada', 'Ela pode ter sido excluída.');
+          navigation.goBack();
+          return;
+        }
         lastSavedRef.current = JSON.stringify([note.title, note.content]);
         setExistingNote(note);
         setTitle(note.title);
@@ -308,17 +322,24 @@ export function NoteEditorScreen({ route, navigation }: Props) {
           });
         }
         setLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        showMessage('Não foi possível abrir', 'Tente abrir a anotação de novo.');
+        navigation.goBack();
       });
-    }
-  }, [db, noteId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [db, noteId, navigation]);
 
   async function handleSave() {
     if (!plain.trim()) {
       showMessage('Escreva algo', 'A anotação não pode ficar vazia.');
       return;
     }
-    await persist();
-    navigation.goBack();
+    // Se a gravação falhar, fica na tela para não perder o que foi escrito.
+    if (await persist()) navigation.goBack();
   }
 
   function handleInsertVerse(verse: VerseWithBook) {
