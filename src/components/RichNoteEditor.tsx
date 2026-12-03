@@ -311,7 +311,12 @@ export default function RichNoteEditor({
     }
     if (command.type === 'appendHtml') {
       const last = editor.lastElementChild;
-      const lastEmpty = last && !last.textContent?.trim() && !last.querySelector('table, li');
+      // Só tira a linha em branco do fim; uma tabela vazia ou linha divisória fica.
+      const lastEmpty =
+        last &&
+        last.matches('div, p') &&
+        !last.textContent?.trim() &&
+        !last.querySelector('table, li, hr');
       if (lastEmpty) last.remove();
       const needsGap = !!plainText(editor).trim();
       editor.insertAdjacentHTML(
