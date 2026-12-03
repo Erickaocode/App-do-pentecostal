@@ -67,6 +67,11 @@ function parseReply(status: number, body: string): { file?: string; expiresAt?: 
   return data ?? {};
 }
 
+/** Um livro grande em 4G leva alguns minutos; depois disso a conexão provavelmente caiu. */
+const UPLOAD_TIMEOUT_MS = 5 * 60_000;
+
+class UploadTimeout extends Error {}
+
 /** Envia o PDF escolhido para a ponte e devolve o livro pronto para perguntas. */
 export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> {
   if (asset.size && asset.size > MAX_BOOK_BYTES) {
@@ -78,27 +83,42 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
   };
   let status: number;
   let body: string;
-  try {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Sem prazo, uma conexão que cai no meio deixaria "Enviando o livro..." para sempre.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new UploadTimeout());
+    }, UPLOAD_TIMEOUT_MS);
+  });
+  const send = async (): Promise<{ status: number; body: string }> => {
     if (Platform.OS === 'web') {
       // No navegador (iPhone e computador) o seletor devolve o próprio arquivo.
       const res = await fetch(`${base()}/pdf`, {
         method: 'POST',
         headers,
         body: asset.file ?? (await (await fetch(asset.uri)).blob()),
+        signal: controller.signal,
       });
-      status = res.status;
-      body = await res.text();
-    } else {
-      const result = await new File(asset.uri).upload(`${base()}/pdf`, {
-        httpMethod: 'POST',
-        uploadType: UploadType.BINARY_CONTENT,
-        headers,
-      });
-      status = result.status;
-      body = result.body;
+      return { status: res.status, body: await res.text() };
     }
-  } catch {
+    const result = await new File(asset.uri).upload(`${base()}/pdf`, {
+      httpMethod: 'POST',
+      uploadType: UploadType.BINARY_CONTENT,
+      headers,
+    });
+    return { status: result.status, body: result.body };
+  };
+  try {
+    ({ status, body } = await Promise.race([send(), timeout]));
+  } catch (error) {
+    if (error instanceof UploadTimeout || (error as Error)?.name === 'AbortError') {
+      throw new AiError('O envio do PDF demorou demais. Confira a internet e tente de novo.');
+    }
     throw new AiError('Não foi possível enviar o PDF. Confira a internet.');
+  } finally {
+    clearTimeout(timer);
   }
   const data = parseReply(status, body);
   if (!data.file) throw new AiError('O EKS AI não recebeu o livro. Tente de novo.');
