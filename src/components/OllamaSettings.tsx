@@ -66,13 +66,23 @@ export function OllamaSettings({ config, onChange, onTypingChange }: Props) {
   async function handleSave() {
     if (!url || !model) return;
     const next = { url: normalizeOllamaUrl(url), model };
-    await saveOllamaConfig(db, next);
+    try {
+      await saveOllamaConfig(db, next);
+    } catch {
+      setMessage({ text: 'Não foi possível salvar. Tente de novo.', error: true });
+      return;
+    }
     onChange(next);
     setMessage({ text: 'IA ativada! Sugestões e esboços agora usam o Ollama.', error: false });
   }
 
   async function handleDisconnect() {
-    await clearOllamaConfig(db);
+    try {
+      await clearOllamaConfig(db);
+    } catch {
+      setMessage({ text: 'Não foi possível desligar. Tente de novo.', error: true });
+      return;
+    }
     onChange(null);
     setModels([]);
     setMessage({ text: 'Ollama desligado. O assistente volta ao modo básico, sem internet.', error: false });
