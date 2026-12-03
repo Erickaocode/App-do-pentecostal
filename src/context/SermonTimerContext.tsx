@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Vibration } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 
 /** Tempos mais usados no culto: saudação e pregações. */
 export const TIMER_PRESETS = [
@@ -67,14 +67,27 @@ export function SermonTimerProvider({ children }: { children: React.ReactNode })
     return () => clearInterval(id);
   }, [phase]);
 
-  // Tela sempre acesa enquanto o cronômetro estiver ativo: o pregador não precisa tocar no celular.
+  // Tela sempre acesa enquanto o cronômetro estiver ativo (rodando ou pausado): o pregador
+  // não precisa tocar no celular.
+  const timerActive = phase !== 'idle';
   useEffect(() => {
-    if (phase === 'idle') return;
-    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    if (!timerActive) return;
+    // Uma ação de cada vez: desligar antes de o pedido terminar deixaria a tela acesa (web).
+    let chain: Promise<void> = activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    // O navegador solta a trava quando o app sai da frente: pede de novo ao voltar.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      chain = chain
+        .then(() => deactivateKeepAwake(KEEP_AWAKE_TAG))
+        .catch(() => {})
+        .then(() => activateKeepAwakeAsync(KEEP_AWAKE_TAG))
+        .catch(() => {});
+    });
     return () => {
-      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+      subscription.remove();
+      chain.then(() => deactivateKeepAwake(KEEP_AWAKE_TAG)).catch(() => {});
     };
-  }, [phase]);
+  }, [timerActive]);
 
   const remainingMs =
     phase === 'running' ? endsAt - now : phase === 'paused' ? pausedRemaining : durationMs;
