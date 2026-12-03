@@ -106,7 +106,8 @@ export function HomeScreen({ navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      load(() => active);
+      // Se o banco falhar, a tela fica com o que já tinha; a próxima visita tenta de novo.
+      load(() => active).catch(() => {});
       return () => {
         active = false;
       };

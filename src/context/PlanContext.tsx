@@ -33,11 +33,13 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (IS_VITALICIO_EDITION) return;
     let cancelled = false;
-    getSetting(db, SETTING_KEY).then((value) => {
-      if (!cancelled && (value === 'base' || value === 'premium' || value === 'pro' || value === 'vitalicio')) {
-        setPlanState(value);
-      }
-    });
+    getSetting(db, SETTING_KEY)
+      .then((value) => {
+        if (!cancelled && (value === 'base' || value === 'premium' || value === 'pro' || value === 'vitalicio')) {
+          setPlanState(value);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

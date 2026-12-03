@@ -24,9 +24,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    getSetting(db, SETTING_KEY).then((value) => {
-      if (!cancelled && (value === 'dark' || value === 'light')) setScheme(value);
-    });
+    getSetting(db, SETTING_KEY)
+      .then((value) => {
+        if (!cancelled && (value === 'dark' || value === 'light')) setScheme(value);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

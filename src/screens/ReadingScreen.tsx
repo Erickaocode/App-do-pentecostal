@@ -80,15 +80,17 @@ export function ReadingScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getChapterVerses(db, bookAbbrev, chapter), getBookByAbbrev(db, bookAbbrev)]).then(
-      ([rows, book]) => {
+    Promise.all([getChapterVerses(db, bookAbbrev, chapter), getBookByAbbrev(db, bookAbbrev)])
+      .then(([rows, book]) => {
         // Ao trocar de capítulo rápido, uma consulta antiga não pode sobrescrever a nova.
         if (cancelled) return;
         setVerses(rows);
         setChapterCount(book?.chapter_count ?? 1);
         playChapterEnter();
-      }
-    );
+      })
+      .catch(() => {
+        if (!cancelled) showMessage('Não foi possível abrir o capítulo', 'Tente novamente.');
+      });
     return () => {
       cancelled = true;
     };

@@ -8,6 +8,7 @@ import { useBibleDb } from '../context/BibleContext';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
 import type { BibleBook } from '../types';
+import { showMessage } from '../utils/dialogs';
 
 type Props = NativeStackScreenProps<BibleStackParamList, 'Books'>;
 
@@ -22,7 +23,9 @@ export function BooksScreen({ navigation }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {
-    getBooks(db).then(setBooks);
+    getBooks(db)
+      .then(setBooks)
+      .catch(() => showMessage('Não foi possível carregar os livros', 'Feche e abra o app de novo.'));
   }, [db]);
 
   const sections = useMemo(

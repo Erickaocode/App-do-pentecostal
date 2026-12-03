@@ -25,10 +25,12 @@ export function NotesListScreen({ navigation }: Props) {
   const reload = useCallback(
     (q?: string) => {
       const request = ++listRequest.current;
-      listNotes(db, q ?? search).then((rows) => {
-        // Ignora respostas de buscas que já foram substituídas por outra.
-        if (request === listRequest.current) setNotes(rows);
-      });
+      listNotes(db, q ?? search)
+        .then((rows) => {
+          // Ignora respostas de buscas que já foram substituídas por outra.
+          if (request === listRequest.current) setNotes(rows);
+        })
+        .catch(() => {});
     },
     [db, search]
   );

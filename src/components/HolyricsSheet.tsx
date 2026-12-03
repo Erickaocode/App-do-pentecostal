@@ -58,13 +58,15 @@ export function HolyricsSheet({ visible, onClose, verseRefs, selectedText }: Pro
     if (!visible) return;
     setFeedback(null);
     setText(selectedText.trim());
-    loadHolyricsConfig(db).then((c) => {
-      setConfig(c);
-      setEditing(!c);
-      setHost(c?.host ?? '');
-      setPort(c?.port ?? DEFAULT_HOLYRICS_PORT);
-      setToken(c?.token ?? '');
-    });
+    loadHolyricsConfig(db)
+      .catch(() => null)
+      .then((c) => {
+        setConfig(c);
+        setEditing(!c);
+        setHost(c?.host ?? '');
+        setPort(c?.port ?? DEFAULT_HOLYRICS_PORT);
+        setToken(c?.token ?? '');
+      });
   }, [visible, db, selectedText]);
 
   async function run(key: string, action: () => Promise<unknown>, success: string) {

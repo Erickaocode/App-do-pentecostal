@@ -20,7 +20,8 @@ export function FavoritesListScreen({ navigation }: Props) {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const reload = useCallback(() => {
-    listFavorites(db).then(setFavorites);
+    // Se a leitura falhar, a lista anterior continua na tela.
+    listFavorites(db).then(setFavorites).catch(() => {});
   }, [db]);
 
   useFocusEffect(
