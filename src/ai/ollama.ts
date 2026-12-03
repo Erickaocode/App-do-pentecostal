@@ -157,6 +157,19 @@ export async function ollamaChat(
 }
 
 /** Tira o JSON de dentro da resposta, mesmo que o modelo escreva algo antes ou depois. */
+/** Texto de um campo da resposta da IA: modelos pequenos às vezes mandam número ou nada. */
+export function asText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number') return String(value);
+  return '';
+}
+
+/** Lista de um campo da resposta da IA: um item solto no lugar da lista vira lista de um. */
+export function asList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  return value === null || value === undefined || value === '' ? [] : [value];
+}
+
 export function parseJsonLoose<T>(text: string): T | null {
   try {
     return JSON.parse(text) as T;

@@ -4,7 +4,7 @@ import { findReferences } from '../suggest/references';
 import { suggestVerses } from '../suggest/suggestVerses';
 import { escapeHtml } from '../utils/noteFormat';
 import { aiChat, type AiEngine } from './engine';
-import { parseJsonLoose } from './ollama';
+import { asList, asText, parseJsonLoose } from './ollama';
 
 export interface OutlinePoint {
   title: string;
@@ -151,14 +151,21 @@ async function offlineOutline(db: SQLiteDatabase, req: OutlineRequest): Promise<
 // Modo IA (nuvem ou Ollama)
 // ---------------------------------------------------------------------------
 
+/** Formato pedido à IA. Os campos são conferidos um a um: nem todo modelo obedece. */
 interface AiOutline {
-  texto_base?: string;
-  estudo_texto_base?: string;
-  introducao?: string;
-  pontos?: { titulo?: string; explicacao?: string; versiculos?: string[] }[];
-  aplicacao?: string;
-  conclusao?: string;
-  auxilio_pregacao?: { ilustracao?: string; frases?: string[]; dicas?: string[] };
+  texto_base?: unknown;
+  estudo_texto_base?: unknown;
+  introducao?: unknown;
+  pontos?: unknown;
+  aplicacao?: unknown;
+  conclusao?: unknown;
+  auxilio_pregacao?: { ilustracao?: unknown; frases?: unknown; dicas?: unknown };
+}
+
+interface AiPoint {
+  titulo?: unknown;
+  explicacao?: unknown;
+  versiculos?: unknown;
 }
 
 const SYSTEM_PROMPT = `Você é o EKS AI, o assistente de pregação do App do Pentecostal, feito para pastores, pregadores e obreiros pentecostais no Brasil.
@@ -204,9 +211,7 @@ ${req.profile.trim()}`
 }
 
 function cleanList(items: unknown): string[] {
-  return Array.isArray(items)
-    ? items.filter((i): i is string => typeof i === 'string' && !!i.trim()).map((i) => i.trim()).slice(0, 6)
-    : [];
+  return asList(items).map(asText).filter(Boolean).slice(0, 6);
 }
 
 async function aiOutline(
@@ -228,19 +233,23 @@ async function aiOutline(
     { json: true, temperature: 0.7 }
   );
   const data = parseJsonLoose<AiOutline>(answer);
-  if (!data?.pontos?.length) throw new Error('O EKS AI não devolveu um esboço válido.');
+  // Um ponto escrito só como texto vira o título dele.
+  const rawPoints = asList(data?.pontos).map((p): AiPoint =>
+    typeof p === 'object' && p !== null ? (p as AiPoint) : { titulo: p }
+  );
+  if (!data || rawPoints.length === 0) throw new Error('O EKS AI não devolveu um esboço válido.');
 
-  const [base] = await resolveReferences(db, [req.baseText ?? '', data.texto_base ?? ''].filter(Boolean));
+  const [base] = await resolveReferences(db, [req.baseText ?? '', asText(data.texto_base)].filter(Boolean));
   const usedBase = base ? `${base.book_abbrev}:${base.chapter}:${base.verse}` : '';
 
   const points: OutlinePoint[] = [];
-  for (const p of data.pontos.slice(0, 5)) {
-    const verses = (await resolveReferences(db, p.versiculos ?? [])).filter(
+  for (const p of rawPoints.slice(0, 5)) {
+    const verses = (await resolveReferences(db, asList(p.versiculos).map(asText))).filter(
       (v) => `${v.book_abbrev}:${v.chapter}:${v.verse}` !== usedBase
     );
     points.push({
-      title: (p.titulo ?? '').trim() || `Ponto ${points.length + 1}`,
-      explanation: (p.explicacao ?? '').trim(),
+      title: asText(p.titulo) || `Ponto ${points.length + 1}`,
+      explanation: asText(p.explicacao),
       verses: verses.slice(0, 3),
     });
   }
@@ -248,13 +257,13 @@ async function aiOutline(
   return {
     title: req.title.trim(),
     baseVerse: base ?? null,
-    introduction: (data.introducao ?? '').trim(),
+    introduction: asText(data.introducao),
     points,
-    application: (data.aplicacao ?? '').trim(),
-    conclusion: (data.conclusao ?? '').trim(),
-    study: (data.estudo_texto_base ?? '').trim(),
+    application: asText(data.aplicacao),
+    conclusion: asText(data.conclusao),
+    study: asText(data.estudo_texto_base),
     aid: {
-      illustration: (data.auxilio_pregacao?.ilustracao ?? '').trim(),
+      illustration: asText(data.auxilio_pregacao?.ilustracao),
       phrases: cleanList(data.auxilio_pregacao?.frases),
       tips: cleanList(data.auxilio_pregacao?.dicas),
     },

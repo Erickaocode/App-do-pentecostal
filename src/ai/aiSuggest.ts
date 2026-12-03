@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { SuggestionItem } from '../suggest/suggestVerses';
 import { aiChat, type AiEngine } from './engine';
-import { parseJsonLoose } from './ollama';
+import { asList, asText, parseJsonLoose } from './ollama';
 import { resolveReferences } from './outline';
 
 const SYSTEM_PROMPT = `Você é o EKS AI, assistente do App do Pentecostal, e ajuda pregadores pentecostais a encontrar versículos bíblicos.
@@ -10,7 +10,7 @@ Use apenas referências que existem, no formato "Livro capítulo:versículo". N�
 Responda SOMENTE com JSON: {"versiculos":[{"ref":"Livro cap:vers","motivo":"frase curta explicando por que combina"}]}`;
 
 interface AiAnswer {
-  versiculos?: { ref?: string; motivo?: string }[];
+  versiculos?: unknown;
 }
 
 /** Versículos escolhidos pela IA para a anotação, conferidos na Bíblia do app. */
@@ -41,14 +41,20 @@ export async function aiSuggestVerses(
   );
   const data = parseJsonLoose<AiAnswer>(answer);
   const items: SuggestionItem[] = [];
-  for (const entry of data?.versiculos ?? []) {
-    if (!entry.ref) continue;
-    const [verse] = await resolveReferences(db, [entry.ref]);
+  for (const item of asList(data?.versiculos)) {
+    // Aceita {"ref","motivo"} ou só a referência em texto.
+    const entry = (typeof item === 'object' && item !== null ? item : { ref: item }) as {
+      ref?: unknown;
+      motivo?: unknown;
+    };
+    const ref = asText(entry.ref);
+    if (!ref) continue;
+    const [verse] = await resolveReferences(db, [ref]);
     if (!verse) continue; // referência inventada ou fora da Bíblia: fica de fora
     const key = `${verse.book_abbrev}:${verse.chapter}:${verse.verse}`;
     if (skip.has(key)) continue;
     skip.add(key);
-    items.push({ verse, detail: entry.motivo?.trim() || undefined });
+    items.push({ verse, detail: asText(entry.motivo) || undefined });
     if (items.length >= 6) break;
   }
   return items;
