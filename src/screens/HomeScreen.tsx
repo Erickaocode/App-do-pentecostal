@@ -85,7 +85,8 @@ export function HomeScreen({ navigation }: Props) {
 
   const load = useCallback(
     async (isActive: () => boolean) => {
-      await recordTodayActivity(userDb);
+      // Se registrar o dia falhar, o resto da tela Início ainda aparece.
+      await recordTodayActivity(userDb).catch(() => {});
       const [dates, reading] = await Promise.all([listActivityDates(userDb), getLastReading(userDb)]);
       if (!isActive()) return;
       setStreak(computeStreak(dates));
