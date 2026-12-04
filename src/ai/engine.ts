@@ -120,21 +120,33 @@ async function cloudChat(
 export async function aiChat(
   engine: AiEngine,
   messages: ChatMessage[],
-  options: { json?: boolean; temperature?: number } = {}
+  options: {
+    json?: boolean;
+    temperature?: number;
+    /** Avisa quem respondeu de fato: a nuvem ou o Ollama (inclusive o reserva). */
+    onAnswered?: (via: 'cloud' | 'ollama') => void;
+  } = {}
 ): Promise<string> {
+  const { onAnswered, ...chatOptions } = options;
   if (engine.kind === 'ollama') {
     try {
-      return await ollamaChat(engine.config, messages, options);
+      const answer = await ollamaChat(engine.config, messages, chatOptions);
+      onAnswered?.('ollama');
+      return answer;
     } catch (error) {
       throw new AiError(error instanceof OllamaError ? error.message : 'O Ollama não respondeu.');
     }
   }
   try {
-    return await cloudChat(messages, options);
+    const answer = await cloudChat(messages, chatOptions);
+    onAnswered?.('cloud');
+    return answer;
   } catch (error) {
     if (!engine.backup) throw error;
     try {
-      return await ollamaChat(engine.backup, messages, options);
+      const answer = await ollamaChat(engine.backup, messages, chatOptions);
+      onAnswered?.('ollama');
+      return answer;
     } catch {
       throw error; // a mensagem que vale é a da nuvem
     }

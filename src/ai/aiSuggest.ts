@@ -20,7 +20,9 @@ export async function aiSuggestVerses(
   text: string,
   skip: Set<string>,
   /** Perfil do quiz: para o recém-convertido, versículos das bases da fé (opcional). */
-  profile = ''
+  profile = '',
+  /** Avisa quem respondeu: a nuvem ou o Ollama (opcional). */
+  onAnswered?: (via: 'cloud' | 'ollama') => void
 ): Promise<SuggestionItem[]> {
   const answer = await aiChat(
     engine,
@@ -37,7 +39,7 @@ export async function aiSuggestVerses(
           .join('\n\n'),
       },
     ],
-    { json: true, temperature: 0.4 }
+    { json: true, temperature: 0.4, onAnswered }
   );
   const data = parseJsonLoose<AiAnswer>(answer);
   const items: SuggestionItem[] = [];
