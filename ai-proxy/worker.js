@@ -254,7 +254,16 @@ async function askPdf(request, env, cors) {
     return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
   }
   if (upstream.status === 400 || upstream.status === 403) {
-    return reply(410, { error: 'O livro expirou no EKS AI. Envie o PDF de novo.', expired: true }, cors);
+    // Nem todo 400 é livro expirado: o app apaga o livro e a conversa quando recebe "expired".
+    const failure = (await upstream.clone().json().catch(() => null))?.error ?? {};
+    const message = String(failure.message ?? '');
+    if (failure.status === 'FAILED_PRECONDITION') {
+      return reply(409, { error: 'O livro ainda está sendo preparado no EKS AI. Tente em instantes.' }, cors);
+    }
+    if (upstream.status === 403 || /file/i.test(message)) {
+      return reply(410, { error: 'O livro expirou no EKS AI. Envie o PDF de novo.', expired: true }, cors);
+    }
+    return reply(502, { error: 'O EKS AI não aceitou o pedido. Tente uma pergunta mais curta.' }, cors);
   }
   if (!upstream.ok) return reply(502, { error: `O EKS AI respondeu com erro (${upstream.status}).` }, cors);
 
