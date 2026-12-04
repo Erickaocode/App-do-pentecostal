@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { test } from 'node:test';
+
+const require = createRequire(import.meta.url);
+const { isSafeExternalUrl, isAppUrl, resolveStaticPath } = require('../desktop/security.js');
+
+test('links externos: só web e e-mail', () => {
+  assert.equal(isSafeExternalUrl('https://github.com/x'), true);
+  assert.equal(isSafeExternalUrl('http://exemplo.com'), true);
+  assert.equal(isSafeExternalUrl('mailto:contato@exemplo.com'), true);
+  for (const url of [
+    'file:///C:/Windows/System32/calc.exe',
+    'ms-msdt:/id PCWDiagnostic',
+    'javascript:alert(1)',
+    'smb://servidor/pasta',
+    'não é endereço',
+    '',
+  ]) {
+    assert.equal(isSafeExternalUrl(url), false, url);
+  }
+});
+
+test('janela principal: só o servidor local do app', () => {
+  assert.equal(isAppUrl('http://127.0.0.1:5123/', 5123), true);
+  assert.equal(isAppUrl('http://127.0.0.1:5123/anotacoes?x=1', 5123), true);
+  assert.equal(isAppUrl('http://127.0.0.1:9999/', 5123), false);
+  assert.equal(isAppUrl('https://127.0.0.1:5123/', 5123), false);
+  assert.equal(isAppUrl('http://localhost:5123/', 5123), false);
+  assert.equal(isAppUrl('http://127.0.0.1.evil.com:5123/', 5123), false);
+  assert.equal(isAppUrl('https://site-malicioso.com/', 5123), false);
+  assert.equal(isAppUrl('', 5123), false);
+});
+
+test('servidor local: arquivos só de dentro da pasta do app', () => {
+  const root = path.resolve('webapp');
+  assert.equal(resolveStaticPath(root, '/'), root);
+  assert.equal(resolveStaticPath(root, '/index.html?v=2'), path.join(root, 'index.html'));
+  assert.equal(resolveStaticPath(root, '/_expo/a%20b.js'), path.join(root, '_expo', 'a b.js'));
+  // Tentativas de sair da pasta.
+  assert.equal(resolveStaticPath(root, '/../segredo.txt'), null);
+  assert.equal(resolveStaticPath(root, '/%2e%2e/segredo.txt'), null);
+  assert.equal(resolveStaticPath(root, '/../webapp2/x.js'), null);
+  assert.equal(resolveStaticPath(root, '/..%5c..%5cWindows%5cwin.ini'), null);
+  // Endereço malformado não derruba o servidor.
+  assert.equal(resolveStaticPath(root, '/%E0%A4%A'), null);
+  assert.equal(resolveStaticPath(root, '/a%00.js'), null);
+});
