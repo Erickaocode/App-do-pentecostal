@@ -307,6 +307,8 @@ export default function RichNoteEditor({
     if (!editor) return;
     if (command.type === 'blur') {
       editor.blur();
+      // Manda na hora o que ainda estava esperando (ex.: a tela vai fechar).
+      if (changeTimer.current) emitChange(true);
       return;
     }
     if (command.type === 'appendHtml') {
