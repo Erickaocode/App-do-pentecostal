@@ -57,7 +57,8 @@ export function BooksScreen({ navigation }: Props) {
     scrollTimer.current = setTimeout(() => {
       listRef.current?.scrollToLocation({
         sectionIndex: book.testament === 'AT' ? 0 : 1,
-        itemIndex: index,
+        // Na lista, o cabeçalho da seção ocupa a posição 0; o livro vem depois.
+        itemIndex: index + 1,
         viewPosition: 0,
         animated: true,
       });
