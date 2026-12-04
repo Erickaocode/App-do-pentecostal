@@ -254,11 +254,10 @@ function getWebRoot() {
 function startServer(root) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      const requestPath = decodeURIComponent((req.url || '/').split('?')[0]);
       const resolvedRoot = path.resolve(root);
-      let filePath = path.resolve(resolvedRoot, '.' + requestPath);
+      let filePath = resolveStaticPath(resolvedRoot, req.url);
 
-      if (!filePath.startsWith(resolvedRoot)) {
+      if (!filePath) {
         res.writeHead(403);
         res.end('Forbidden');
         return;
