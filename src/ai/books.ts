@@ -107,6 +107,8 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
       httpMethod: 'POST',
       uploadType: UploadType.BINARY_CONTENT,
       headers,
+      // No prazo, cancela o envio de verdade (senão seguiria gastando dados no celular).
+      signal: controller.signal,
     });
     return { status: result.status, body: result.body };
   };
