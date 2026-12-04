@@ -3,6 +3,7 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
+const { isSafeExternalUrl, isAppUrl, resolveStaticPath } = require('./security');
 
 const REPO = 'Erickaocode/App-do-pentecostal';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
@@ -101,7 +102,7 @@ async function handleUpdateCheckRequest() {
         defaultId: 0,
         cancelId: 1,
       });
-      if (response === 0 && result.downloadUrl) {
+      if (response === 0 && result.downloadUrl && isSafeExternalUrl(result.downloadUrl)) {
         shell.openExternal(result.downloadUrl);
       }
     } else {
@@ -354,7 +355,7 @@ async function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (isSafeExternalUrl(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 
