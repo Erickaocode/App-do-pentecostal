@@ -384,7 +384,14 @@ export function NoteEditorScreen({ route, navigation }: Props) {
     deletedRef.current = true;
     if (timerRef.current) clearTimeout(timerRef.current);
     await saveChainRef.current;
-    await deleteNote(db, noteId);
+    try {
+      await deleteNote(db, noteId);
+    } catch {
+      // Não excluiu: volta a salvar o que a pessoa escrever.
+      deletedRef.current = false;
+      showMessage('Não foi possível excluir', 'Tente de novo em instantes.');
+      return;
+    }
     navigation.goBack();
   }
 
