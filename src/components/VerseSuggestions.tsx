@@ -113,8 +113,12 @@ export function VerseSuggestions({
         );
         if (exclude) skip.add(`${exclude.bookAbbrev}:${exclude.chapter}:${exclude.verse}`);
         try {
-          const items = await aiSuggestVerses(db, engine, text, skip, guidance);
-          if (engine.kind === 'cloud') recordCloudSuggestion(userDb);
+          let via: 'cloud' | 'ollama' | null = null;
+          const items = await aiSuggestVerses(db, engine, text, skip, guidance, (v) => {
+            via = v;
+          });
+          // Só conta a cota quando a nuvem respondeu de fato (o Ollama reserva não conta).
+          if (via === 'cloud' && items.length > 0) recordCloudSuggestion(userDb);
           if (current !== request.current) return;
           if (items.length > 0) {
             setGroups([{ key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI', items }, ...found]);
