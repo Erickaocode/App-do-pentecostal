@@ -104,10 +104,15 @@ export function ReadingScreen({ route, navigation }: Props) {
   // Contador de leituras: só a resposta da leitura mais recente é aplicada.
   const highlightsRequest = useRef(0);
 
+  // Ao trocar de capítulo, as cores do capítulo anterior não ficam nos mesmos números.
+  useEffect(() => {
+    setHighlights({});
+  }, [bookAbbrev, chapter]);
+
   const loadHighlights = useCallback(async () => {
     const request = ++highlightsRequest.current;
-    const rows = await listHighlightsForChapter(userDb, bookAbbrev, chapter);
-    if (request !== highlightsRequest.current) return;
+    const rows = await listHighlightsForChapter(userDb, bookAbbrev, chapter).catch(() => null);
+    if (!rows || request !== highlightsRequest.current) return;
     const map: Record<number, string> = {};
     rows.forEach((h: Highlight) => {
       map[h.verse] = h.color;
