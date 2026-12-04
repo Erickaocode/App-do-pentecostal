@@ -8,6 +8,14 @@ import { loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type Ollam
  */
 export const CLOUD_AI_URL = 'https://pentecostal-ia.app-do-pentecostal.workers.dev';
 
+/** Código do app para a ponte (o mesmo APP_KEY de ai-proxy/wrangler.toml). */
+const CLOUD_APP_KEY = 'fJ0Nu_trUGqli34C';
+
+/** Endereço de uma rota da ponte, já com o código do app. */
+export function cloudUrl(path: string): string {
+  return `${CLOUD_AI_URL.replace(/\/+$/, '')}${path}?app=${CLOUD_APP_KEY}`;
+}
+
 const CLOUD_TIMEOUT_MS = 60_000;
 const MODE_KEY = 'ai_mode';
 const CONSENT_KEY = 'ai_cloud_consent';
@@ -98,7 +106,7 @@ async function cloudChat(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLOUD_TIMEOUT_MS);
   try {
-    const res = await fetch(`${CLOUD_AI_URL.replace(/\/+$/, '')}/chat`, {
+    const res = await fetch(cloudUrl('/chat'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages, json: !!options.json, temperature: options.temperature }),
