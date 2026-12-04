@@ -164,6 +164,11 @@ function geminiModels(env) {
 }
 
 async function uploadPdf(request, env, cors) {
+  // Recusa pelo tamanho anunciado antes de receber o arquivo inteiro.
+  const declared = Number(request.headers.get('Content-Length') || 0);
+  if (declared > MAX_PDF_BYTES) {
+    return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
+  }
   const bytes = await request.arrayBuffer().catch(() => null);
   if (!bytes || bytes.byteLength === 0) return reply(400, { error: 'Nenhum PDF recebido.' }, cors);
   if (bytes.byteLength > MAX_PDF_BYTES) {
