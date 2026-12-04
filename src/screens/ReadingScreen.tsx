@@ -166,11 +166,16 @@ export function ReadingScreen({ route, navigation }: Props) {
     []
   );
 
+  // Contador de consultas de favorito: a resposta de um versículo antigo não vale para o atual.
+  const favoriteRequest = useRef(0);
+
   const openVerse = useCallback(
     async (verse: BibleVerse) => {
+      const request = ++favoriteRequest.current;
       setSelectedVerse(verse);
-      const fav = await queryIsFavorite(userDb, bookAbbrev, chapter, verse.verse);
-      setSelectedIsFavorite(!!fav);
+      setSelectedIsFavorite(false);
+      const fav = await queryIsFavorite(userDb, bookAbbrev, chapter, verse.verse).catch(() => null);
+      if (request === favoriteRequest.current) setSelectedIsFavorite(!!fav);
     },
     [userDb, bookAbbrev, chapter]
   );
@@ -203,6 +208,8 @@ export function ReadingScreen({ route, navigation }: Props) {
     const ref = currentVerseRef();
     if (!ref) return;
     const wasFavorite = selectedIsFavorite;
+    // Uma consulta ainda pendente não desfaz o que a pessoa acabou de tocar.
+    favoriteRequest.current++;
     setSelectedIsFavorite(!wasFavorite);
     try {
       if (wasFavorite) {
