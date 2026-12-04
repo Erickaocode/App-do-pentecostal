@@ -56,6 +56,12 @@ export default {
       return reply(404, { error: 'Não encontrado.' }, cors);
     }
     if (cors.allowed !== 'true') return reply(403, { error: 'Origem não permitida.' }, cors);
+    // Código do app: um código errado nunca passa; pedido sem código só passa enquanto
+    // REQUIRE_APP_KEY for "false" (transição para os APKs antigos).
+    const appKey = url.searchParams.get('app');
+    if (env.APP_KEY && (appKey ? appKey !== env.APP_KEY : env.REQUIRE_APP_KEY === 'true')) {
+      return reply(403, { error: 'Atualize o App do Pentecostal para usar o EKS AI.' }, cors);
+    }
     if (!env.AI_API_KEY) return reply(500, { error: 'A ponte está sem a chave da IA.' }, cors);
 
     // Limite por aparelho (IP) para ninguém gastar a cota gratuita de todo mundo.

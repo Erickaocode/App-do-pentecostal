@@ -13,6 +13,12 @@ AI_FALLBACK_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-flash-latest,gemi
 AI_REASONING_EFFORT = "none"
 # A chave NÃO fica aqui: npx wrangler secret put AI_API_KEY
 
+# Código do app (vai em ?app= em cada pedido; o mesmo de src/ai/engine.ts). Não é segredo
+# (está no código do app), mas barra quem usa a ponte de fora do app.
+APP_KEY = "fJ0Nu_trUGqli34C"
+# "false" enquanto houver APKs antigos (sem o código) em uso; depois, mudar para "true".
+REQUIRE_APP_KEY = "false"
+
 # Até 8 pedidos por minuto por aparelho (IP).
 [[ratelimits]]
 name = "LIMITER"
