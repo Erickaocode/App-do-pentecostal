@@ -4,7 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 import { getSetting, setSetting } from '../db/userQueries';
 import { escapeHtml } from '../utils/noteFormat';
-import { AiError, CLOUD_AI_URL } from './engine';
+import { AiError, cloudUrl } from './engine';
 
 /**
  * Livros em PDF no EKS AI: a pessoa envia um livro (de esboços, teologia, devocional...)
@@ -26,8 +26,6 @@ export interface BookFile {
   /** Quando o Gemini apaga o arquivo (ISO). */
   expiresAt: string | null;
 }
-
-const base = () => CLOUD_AI_URL.replace(/\/+$/, '');
 
 /** O livro enviado por último, se ainda não expirou. */
 export async function loadSavedBook(db: SQLiteDatabase): Promise<BookFile | null> {
@@ -95,7 +93,7 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
   const send = async (): Promise<{ status: number; body: string }> => {
     if (Platform.OS === 'web') {
       // No navegador (iPhone e computador) o seletor devolve o próprio arquivo.
-      const res = await fetch(`${base()}/pdf`, {
+      const res = await fetch(cloudUrl('/pdf'), {
         method: 'POST',
         headers,
         body: asset.file ?? (await (await fetch(asset.uri)).blob()),
@@ -103,7 +101,7 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
       });
       return { status: res.status, body: await res.text() };
     }
-    const result = await new File(asset.uri).upload(`${base()}/pdf`, {
+    const result = await new File(asset.uri).upload(cloudUrl('/pdf'), {
       httpMethod: 'POST',
       uploadType: UploadType.BINARY_CONTENT,
       headers,
@@ -234,7 +232,7 @@ export async function askBook(
     ? `${SYSTEM_PROMPT}\n\nAdapte a linguagem e a profundidade a esta pessoa:\n${options.profile}`
     : SYSTEM_PROMPT;
   try {
-    const res = await fetch(`${base()}/pdf/ask`, {
+    const res = await fetch(cloudUrl('/pdf/ask'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ file: book.file, system, prompt, history: historyFor(options.history ?? []) }),
@@ -259,7 +257,7 @@ export async function askBook(
 
 /** Apaga o livro do Gemini antes das 48 horas (sem esperar resposta). */
 export function deleteBook(book: BookFile): void {
-  fetch(`${base()}/pdf/delete`, {
+  fetch(cloudUrl('/pdf/delete'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ file: book.file }),
