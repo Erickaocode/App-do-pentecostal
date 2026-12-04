@@ -2,6 +2,7 @@
 
 import { IS_DOM, useDOMImperativeHandle, type DOMImperativeFactory } from 'expo/dom';
 import React, { useEffect, useRef, type Ref } from 'react';
+import { sanitizeNoteHtml } from '../utils/sanitizeNoteHtml';
 
 /**
  * Editor de anotações com formatação, no estilo das Notas do iPhone.
@@ -323,7 +324,7 @@ export default function RichNoteEditor({
       const needsGap = !!plainText(editor).trim();
       editor.insertAdjacentHTML(
         'beforeend',
-        `${needsGap ? '<div><br></div>' : ''}${command.value}`
+        `${needsGap ? '<div><br></div>' : ''}${sanitizeNoteHtml(command.value)}`
       );
       emitChange(true);
       return;
@@ -396,7 +397,8 @@ export default function RichNoteEditor({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    editor.innerHTML = initialHtml;
+    // Só a formatação do editor entra; nada que rode código.
+    editor.innerHTML = sanitizeNoteHtml(initialHtml);
     updateEmpty();
   }, [docKey]);
 
