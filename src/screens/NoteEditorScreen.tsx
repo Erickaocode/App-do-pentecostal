@@ -272,6 +272,29 @@ export function NoteEditorScreen({ route, navigation }: Props) {
     return saveChainRef.current;
   }, [db]);
 
+  /**
+   * Nota que já existia e ficou sem texto: anotação vazia não é salva, então pergunta se
+   * exclui. Se a pessoa não quiser, a nota fica como estava.
+   */
+  const offerDeleteIfEmptied = useCallback(async () => {
+    const id = savedIdRef.current;
+    if (deletedRef.current || !id || createdHereRef.current) return;
+    if (latestRef.current.plain.trim()) return;
+    const remove = await confirmAction({
+      title: 'Anotação vazia',
+      message: 'Você apagou todo o texto. Deseja excluir esta anotação? Se não, ela fica como estava.',
+      confirmText: 'Excluir',
+    });
+    if (!remove) return;
+    try {
+      deletedRef.current = true;
+      await deleteNote(db, id);
+    } catch {
+      deletedRef.current = false;
+      showMessage('Não foi possível excluir', 'Tente de novo em instantes.');
+    }
+  }, [db]);
+
   // Salva alguns instantes depois que a pessoa para de digitar.
   useEffect(() => {
     if (!loaded) return;
@@ -298,6 +321,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
           editorRef.current?.run('blur', null);
           await new Promise((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS));
           await persist();
+          await offerDeleteIfEmptied();
         } finally {
           navigation.dispatch(e.data.action);
         }
@@ -307,7 +331,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
       subscription.remove();
       unsubscribe();
     };
-  }, [loaded, navigation, persist]);
+  }, [loaded, navigation, persist, offerDeleteIfEmptied]);
 
   useEffect(() => {
     if (!noteId) return;
