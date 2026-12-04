@@ -9,7 +9,7 @@ import type { HomeStackParamList } from '../navigation/types';
 import { useTheme } from '../context/ThemeContext';
 import type { ThemeColors } from '../theme';
 import type { Favorite } from '../types';
-import { confirmAction } from '../utils/dialogs';
+import { confirmAction, showMessage } from '../utils/dialogs';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'FavoritesList'>;
 
@@ -37,7 +37,12 @@ export function FavoritesListScreen({ navigation }: Props) {
       confirmText: 'Remover',
     });
     if (!confirmed) return;
-    await removeFavorite(db, fav.book_abbrev, fav.chapter, fav.verse);
+    try {
+      await removeFavorite(db, fav.book_abbrev, fav.chapter, fav.verse);
+    } catch {
+      showMessage('Não foi possível remover', 'Tente novamente.');
+      return;
+    }
     reload();
   }
 
