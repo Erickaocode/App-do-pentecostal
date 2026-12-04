@@ -123,12 +123,26 @@ async function handleUpdateCheckRequest() {
   }
 }
 
-ipcMain.handle('check-for-updates', handleUpdateCheckRequest);
+/** Porta do servidor local do app; só a página dele pode pedir algo ao computador. */
+let appPort = null;
+
+function fromApp(event) {
+  return appPort !== null && isAppUrl(event.senderFrame?.url ?? '', appPort);
+}
+
+ipcMain.handle('check-for-updates', (event) => {
+  if (!fromApp(event)) return { hasUpdate: false, error: 'Origem não permitida' };
+  return handleUpdateCheckRequest();
+});
 
 // Pedidos ao API Server do Holyrics (rede local). Saem por aqui porque, dentro da
 // janela, o navegador bloquearia a chamada para outro endereço (CORS).
-ipcMain.handle('holyrics-request', (_event, url, body) => {
+ipcMain.handle('holyrics-request', (event, url, body) => {
   return new Promise((resolve, reject) => {
+    if (!fromApp(event)) {
+      reject(new Error('Origem não permitida'));
+      return;
+    }
     let parsed;
     try {
       parsed = new URL(url);
@@ -162,8 +176,12 @@ ipcMain.handle('holyrics-request', (_event, url, body) => {
 
 // Ollama (IA local): só GET/POST para /api/ do endereço que a pessoa configurou.
 // Tempo maior que o do Holyrics: um esboço inteiro pode levar minutos num PC comum.
-ipcMain.handle('ollama-request', (_event, url, method, body) => {
+ipcMain.handle('ollama-request', (event, url, method, body) => {
   return new Promise((resolve, reject) => {
+    if (!fromApp(event)) {
+      reject(new Error('Origem não permitida'));
+      return;
+    }
     let parsed;
     try {
       parsed = new URL(url);
@@ -335,6 +353,7 @@ async function createWindow() {
   const root = getWebRoot();
   const server = await startServer(root);
   const { port } = server.address();
+  appPort = port;
 
   mainWindow = new BrowserWindow({
     width: 1280,
