@@ -93,8 +93,11 @@ export default {
       typeof input.temperature === 'number' ? Math.min(Math.max(input.temperature, 0), 1.2) : 0.6;
 
     let upstream = null;
+    // Se algum modelo bateu na cota, é isso que a pessoa precisa saber, mesmo que um
+    // reserva depois falhe por outro motivo (ex.: modelo aposentado, 404).
+    let sawQuota = false;
     for (const model of models) {
-      upstream = await fetch(`${env.AI_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
+      const res = await fetch(`${env.AI_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${env.AI_API_KEY}`,
@@ -110,9 +113,16 @@ export default {
           ...(input.json ? { response_format: { type: 'json_object' } } : {}),
         }),
       }).catch(() => null);
-      if (upstream && ![404, 429, 500, 503].includes(upstream.status)) break;
+      if (!res) continue;
+      upstream = res;
+      if (res.status === 429) sawQuota = true;
+      if (![404, 429, 500, 503].includes(res.status)) break;
     }
 
+    const retriable = !upstream || [404, 429, 500, 503].includes(upstream.status);
+    if (sawQuota && retriable) {
+      return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
+    }
     if (!upstream) return reply(502, { error: 'O EKS AI está fora do ar agora.' }, cors);
     if (upstream.status === 429) {
       return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
@@ -237,18 +247,24 @@ async function askPdf(request, env, cors) {
   });
 
   let upstream = null;
+  let sawQuota = false;
   for (const model of geminiModels(env)) {
-    upstream = await fetch(`${GEMINI_API}/v1beta/models/${model}:generateContent`, {
+    const res = await fetch(`${GEMINI_API}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': env.AI_API_KEY, 'Content-Type': 'application/json' },
       body,
     }).catch(() => null);
-    if (!upstream) continue;
+    if (!res) continue;
+    upstream = res;
+    if (res.status === 429) sawQuota = true;
     // 403/400 aqui quase sempre é o arquivo que já expirou: não adianta trocar de modelo.
-    if ([400, 403].includes(upstream.status)) break;
-    if (![404, 429, 500, 503].includes(upstream.status)) break;
+    if ([400, 403].includes(res.status)) break;
+    if (![404, 429, 500, 503].includes(res.status)) break;
   }
 
+  if (sawQuota && (!upstream || [404, 429, 500, 503].includes(upstream.status))) {
+    return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
+  }
   if (!upstream) return reply(502, { error: 'O EKS AI está fora do ar agora.' }, cors);
   if (upstream.status === 429) {
     return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
