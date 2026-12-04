@@ -330,7 +330,9 @@ export default function RichNoteEditor({
     document.execCommand('defaultParagraphSeparator', false, 'div');
     switch (command.type) {
       case 'focus':
-        break;
+        // Só foca: não conta como mudança (senão regrava notas antigas em texto puro).
+        emitFormats();
+        return;
       case 'block': {
         const sel = selectionInEditor();
         const current = sel ? closest(sel.anchorNode, 'h1, h2, h3, pre', editor) : null;
