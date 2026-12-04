@@ -1,0 +1,94 @@
+// Testes da lógica do app que não depende de tela: formato das anotações, leitura de
+// referências bíblicas e datas da sequência de dias.
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { escapeHtml, isHtml, noteToPlainText, plainToHtml, toNoteHtml } from '../src/utils/noteFormat.ts';
+import { findReferences } from '../src/suggest/references.ts';
+import { addDaysToKey, computeStreak, dayNumber } from '../src/utils/dates.ts';
+
+// Livros de verdade, do mesmo banco que vai no app.
+const bible = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
+const books = bible.prepare('SELECT abbrev, name FROM books ORDER BY book_order').all().map((b) => ({ ...b }));
+
+describe('formato das anotações', () => {
+  test('escapeHtml neutraliza marcação', () => {
+    assert.equal(escapeHtml('<img src=x onerror="alert(1)">&'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&amp;');
+  });
+
+  test('texto puro vira HTML sem deixar passar tags', () => {
+    assert.equal(plainToHtml('Oração\n\n<script>x</script>'), '<div>Oração</div><div><br></div><div>&lt;script&gt;x&lt;/script&gt;</div>');
+  });
+
+  test('anotação antiga em texto puro é convertida ao abrir', () => {
+    assert.equal(isHtml('Só um texto'), false);
+    assert.equal(toNoteHtml('Linha 1\nLinha 2'), '<div>Linha 1</div><div>Linha 2</div>');
+  });
+
+  test('anotação em HTML continua igual', () => {
+    const html = '<div><b>Fé</b></div><ul><li>um</li></ul>';
+    assert.equal(isHtml(html), true);
+    assert.equal(toNoteHtml(html), html);
+  });
+
+  test('texto puro de uma anotação HTML (para busca e lista)', () => {
+    const plain = noteToPlainText('<h2>Tema</h2><div>Deus &amp; fé&nbsp;sempre</div><ul><li>um</li><li>dois</li></ul>');
+    assert.match(plain, /Tema/);
+    assert.match(plain, /Deus & fé sempre/);
+    assert.match(plain, /um\s+dois/);
+    assert.doesNotMatch(plain, /<|&amp;/);
+  });
+});
+
+describe('referências bíblicas no texto', () => {
+  const refs = (text) => findReferences(text, books).map((r) => `${r.bookAbbrev} ${r.chapter}:${r.verse ?? ''}`);
+
+  test('nome completo com capítulo e versículo', () => {
+    assert.deepEqual(refs('Leia João 3:16 hoje'), ['Jo 3:16']);
+  });
+
+  test('sigla com número na frente e espaço', () => {
+    assert.deepEqual(refs('O amor em 1 Co 13:4-7'), ['1Co 13:4']);
+  });
+
+  test('vírgula no lugar dos dois-pontos', () => {
+    assert.deepEqual(refs('Jo 3,16'), ['Jo 3:16']);
+  });
+
+  test('Jó (com acento) não se confunde com João (Jo)', () => {
+    assert.deepEqual(refs('Jó 1:21'), ['Jó 1:21']);
+    assert.deepEqual(refs('jo 1:1'), ['Jo 1:1']);
+  });
+
+  test('nome completo aceita só o capítulo; sigla sozinha não', () => {
+    assert.deepEqual(refs('Salmo 23'), ['Sl 23:']);
+    assert.deepEqual(refs('Gn 1'), []);
+  });
+
+  test('várias referências, sem repetir', () => {
+    assert.deepEqual(refs('Romanos 8:28 e Romanos 8:28 e Efésios 2:8'), ['Rm 8:28', 'Ef 2:8']);
+  });
+
+  test('texto comum não vira referência', () => {
+    assert.deepEqual(refs('João foi ao mercado com Lucas'), []);
+  });
+});
+
+describe('datas da sequência de dias', () => {
+  test('somar dias atravessa mês e ano', () => {
+    assert.equal(addDaysToKey('2026-12-31', 1), '2027-01-01');
+    assert.equal(addDaysToKey('2026-03-01', -1), '2026-02-28');
+  });
+
+  test('sequência conta dias seguidos até hoje', () => {
+    assert.equal(computeStreak(['2026-12-02', '2026-12-03', '2026-12-04'], '2026-12-04'), 3);
+    assert.equal(computeStreak(['2026-12-01', '2026-12-03', '2026-12-04'], '2026-12-04'), 2);
+    assert.equal(computeStreak([], '2026-12-04'), 0);
+  });
+
+  test('número do dia avança um por dia (versículo do dia muda à meia-noite)', () => {
+    assert.equal(dayNumber('2026-12-05') - dayNumber('2026-12-04'), 1);
+    assert.equal(dayNumber('2027-01-01') - dayNumber('2026-12-31'), 1);
+  });
+});
