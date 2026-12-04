@@ -54,6 +54,8 @@ type Props = NativeStackScreenProps<NotesStackParamList, 'NoteEditor'>;
 
 /** Tempo sem digitar antes de salvar automaticamente. */
 const AUTOSAVE_DELAY_MS = 800;
+/** Tempo para o editor entregar o texto que ainda estava a caminho antes de sair da tela. */
+const LEAVE_FLUSH_MS = 150;
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -212,6 +214,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const savedIdRef = useRef<number | null>(noteId ?? null);
   const createdHereRef = useRef(false);
   const deletedRef = useRef(false);
+  const leavingRef = useRef(false);
   const lastSavedRef = useRef<string | null>(null);
   const latestRef = useRef({ title, content, plain, verseRef });
   latestRef.current = { title, content, plain, verseRef };
@@ -285,8 +288,20 @@ export function NoteEditorScreen({ route, navigation }: Props) {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') persist();
     });
-    const unsubscribe = navigation.addListener('beforeRemove', () => {
-      persist();
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (leavingRef.current) return;
+      // Segura a saída um instante: as últimas letras ainda podem estar vindo do editor.
+      e.preventDefault();
+      leavingRef.current = true;
+      (async () => {
+        try {
+          editorRef.current?.run('blur', null);
+          await new Promise((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS));
+          await persist();
+        } finally {
+          navigation.dispatch(e.data.action);
+        }
+      })();
     });
     return () => {
       subscription.remove();
