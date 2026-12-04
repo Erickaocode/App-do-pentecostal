@@ -379,7 +379,8 @@ async function createWindow() {
 
   // A janela fica sempre no app: um link para fora abre no navegador, nunca aqui dentro
   // (uma página de fora aqui teria acesso às funções do app, como o Holyrics).
-  mainWindow.webContents.on('will-navigate', (event, url) => {
+  mainWindow.webContents.on('will-navigate', (event) => {
+    const { url } = event;
     if (isAppUrl(url, port)) return;
     event.preventDefault();
     if (isSafeExternalUrl(url)) shell.openExternal(url);
