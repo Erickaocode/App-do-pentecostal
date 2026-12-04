@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import * as SQLite from 'expo-sqlite';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,9 +19,20 @@ interface BibleContextValue {
 
 const BibleContext = createContext<BibleContextValue | null>(null);
 
-/** Copia o banco da versão para o aparelho (só na primeira vez) e abre. */
-async function openVersion(version: BibleVersion): Promise<SQLite.SQLiteDatabase> {
-  await SQLite.importDatabaseFromAssetAsync(version.fileName, { assetId: version.asset });
+/**
+ * Copia o banco da versão para o aparelho e abre. Copia de novo quando o app traz um
+ * banco diferente (texto corrigido), senão quem já instalou ficaria com a cópia antiga.
+ */
+async function openVersion(
+  version: BibleVersion,
+  userDb: SQLite.SQLiteDatabase
+): Promise<SQLite.SQLiteDatabase> {
+  const key = `bibleAsset:${version.id}`;
+  const hash = Asset.fromModule(version.asset).hash ?? null;
+  const copied = hash ? await getSetting(userDb, key).catch(() => null) : null;
+  const forceOverwrite = !!hash && copied !== hash;
+  await SQLite.importDatabaseFromAssetAsync(version.fileName, { assetId: version.asset, forceOverwrite });
+  if (forceOverwrite && hash) await setSetting(userDb, key, hash).catch(() => {});
   return SQLite.openDatabaseAsync(version.fileName);
 }
 
@@ -42,12 +54,12 @@ export function BibleProvider({
   const open = useCallback((version: BibleVersion) => {
     let promise = opened.current.get(version.id);
     if (!promise) {
-      promise = openVersion(version);
+      promise = openVersion(version, userDb);
       opened.current.set(version.id, promise);
       promise.catch(() => opened.current.delete(version.id));
     }
     return promise;
-  }, []);
+  }, [userDb]);
 
   useEffect(() => {
     let cancelled = false;
