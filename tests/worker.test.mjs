@@ -1,0 +1,221 @@
+// Testes da ponte da IA (ai-proxy/worker.js). O Google (Gemini) é simulado: nenhum
+// pedido sai para a internet e nenhuma chave de verdade é usada.
+import assert from 'node:assert/strict';
+import { afterEach, describe, test } from 'node:test';
+import worker from '../ai-proxy/worker.js';
+
+const BASE = 'https://ponte.test';
+const APP_KEY = 'codigo-de-teste';
+
+function makeEnv(overrides = {}) {
+  return {
+    AI_API_KEY: 'chave-falsa',
+    AI_BASE_URL: 'https://gemini.test/v1beta/openai',
+    AI_MODEL: 'modelo-a',
+    AI_FALLBACK_MODELS: 'modelo-b',
+    APP_KEY,
+    REQUIRE_APP_KEY: 'false',
+    ...overrides,
+  };
+}
+
+/** Respostas simuladas do Gemini, na ordem; guarda o que a ponte pediu. */
+function mockUpstream(responses) {
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    const next = responses.shift();
+    if (!next) throw new Error(`pedido inesperado ao Google: ${url}`);
+    if (next === 'network-error') throw new TypeError('falha de rede');
+    return new Response(JSON.stringify(next.body ?? {}), { status: next.status ?? 200 });
+  };
+  return calls;
+}
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+function call(path, { method = 'POST', body, headers = {}, key = APP_KEY, env = makeEnv() } = {}) {
+  const url = new URL(path, BASE);
+  if (key) url.searchParams.set('app', key);
+  const init = { method, headers: { 'Content-Type': 'application/json', ...headers } };
+  if (body !== undefined) init.body = typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body);
+  return worker.fetch(new Request(url, init), env);
+}
+
+const chatBody = { messages: [{ role: 'user', content: 'Um versículo sobre fé' }] };
+const chatOk = { status: 200, body: { choices: [{ message: { content: 'Hebreus 11:1' } }] } };
+
+describe('portas de entrada', () => {
+  test('OPTIONS (pré-voo do navegador) responde 204', async () => {
+    const res = await call('/chat', { method: 'OPTIONS' });
+    assert.equal(res.status, 204);
+  });
+
+  test('rota ou método desconhecido dá 404', async () => {
+    assert.equal((await call('/admin')).status, 404);
+    assert.equal((await call('/chat', { method: 'GET' })).status, 404);
+  });
+
+  test('site de fora não pode chamar a ponte', async () => {
+    const res = await call('/chat', { body: chatBody, headers: { Origin: 'https://site-malicioso.com' } });
+    assert.equal(res.status, 403);
+    assert.notEqual(res.headers.get('Access-Control-Allow-Origin'), 'https://site-malicioso.com');
+  });
+
+  test('o site do app pode chamar a ponte', async () => {
+    mockUpstream([chatOk]);
+    const res = await call('/chat', { body: chatBody, headers: { Origin: 'https://erickaocode.github.io' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://erickaocode.github.io');
+  });
+});
+
+describe('código do app', () => {
+  test('código errado é sempre recusado', async () => {
+    const res = await call('/chat', { body: chatBody, key: 'chute' });
+    assert.equal(res.status, 403);
+  });
+
+  test('sem código passa durante a transição (APKs antigos)', async () => {
+    mockUpstream([chatOk]);
+    const res = await call('/chat', { body: chatBody, key: null });
+    assert.equal(res.status, 200);
+  });
+
+  test('sem código é recusado quando REQUIRE_APP_KEY = "true"', async () => {
+    const res = await call('/chat', { body: chatBody, key: null, env: makeEnv({ REQUIRE_APP_KEY: 'true' }) });
+    assert.equal(res.status, 403);
+  });
+
+  test('com o código certo funciona mesmo exigindo', async () => {
+    mockUpstream([chatOk]);
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ REQUIRE_APP_KEY: 'true' }) });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { content: 'Hebreus 11:1' });
+  });
+});
+
+describe('/chat', () => {
+  test('a chave do Gemini vai só para o Google e nunca volta na resposta', async () => {
+    const calls = mockUpstream([chatOk]);
+    const res = await call('/chat', { body: chatBody });
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer chave-falsa');
+    assert.doesNotMatch(await res.text(), /chave-falsa/);
+  });
+
+  test('limite por aparelho devolve 429', async () => {
+    const env = makeEnv({ LIMITER: { limit: async () => ({ success: false }) } });
+    const res = await call('/chat', { body: chatBody, env });
+    assert.equal(res.status, 429);
+  });
+
+  test('texto grande demais é recusado sem chamar o Google', async () => {
+    mockUpstream([]);
+    const big = { messages: [{ role: 'user', content: 'a'.repeat(14001) }] };
+    assert.equal((await call('/chat', { body: big })).status, 413);
+  });
+
+  test('pedido sem mensagens válidas dá 400', async () => {
+    assert.equal((await call('/chat', { body: { messages: [{ role: 'hacker', content: 'x' }] } })).status, 400);
+    assert.equal((await call('/chat', { body: 'não é json' })).status, 400);
+  });
+
+  test('cota no principal + reserva aposentado (404) avisa a cota', async () => {
+    mockUpstream([{ status: 429 }, { status: 404 }]);
+    const res = await call('/chat', { body: chatBody });
+    assert.equal(res.status, 429);
+  });
+
+  test('cota no principal + reserva fora do ar ainda avisa a cota', async () => {
+    mockUpstream([{ status: 429 }, 'network-error']);
+    assert.equal((await call('/chat', { body: chatBody })).status, 429);
+  });
+
+  test('principal sobrecarregado usa o reserva', async () => {
+    const calls = mockUpstream([{ status: 503 }, chatOk]);
+    const res = await call('/chat', { body: chatBody });
+    assert.equal(res.status, 200);
+    assert.equal(JSON.parse(calls[1].init.body).model, 'modelo-b');
+  });
+
+  test('erro do Google não vaza o corpo da resposta', async () => {
+    mockUpstream([{ status: 500, body: { segredo: 'detalhe interno' } }, { status: 500 }]);
+    const res = await call('/chat', { body: chatBody });
+    assert.equal(res.status, 502);
+    assert.doesNotMatch(await res.text(), /detalhe interno/);
+  });
+});
+
+describe('/pdf (envio do livro)', () => {
+  test('arquivo que não é PDF é recusado', async () => {
+    mockUpstream([]);
+    const res = await call('/pdf', { body: new TextEncoder().encode('MZ executável'), headers: { 'Content-Type': 'application/pdf' } });
+    assert.equal(res.status, 415);
+  });
+
+  test('tamanho anunciado acima de 50 MB é recusado antes de receber', async () => {
+    mockUpstream([]);
+    const res = await call('/pdf', {
+      body: new TextEncoder().encode('%PDF-1.7'),
+      headers: { 'Content-Type': 'application/pdf', 'Content-Length': String(51 * 1024 * 1024) },
+    });
+    assert.equal(res.status, 413);
+  });
+
+  test('PDF vazio dá 400', async () => {
+    assert.equal((await call('/pdf', { body: new Uint8Array(0), headers: { 'Content-Type': 'application/pdf' } })).status, 400);
+  });
+});
+
+describe('/pdf/ask e /pdf/delete', () => {
+  const ask = (file = 'files/abc123') => ({ file, prompt: 'Resuma o livro' });
+
+  test('nome de arquivo fora do padrão é recusado (sem chamar o Google)', async () => {
+    mockUpstream([]);
+    for (const file of ['../../v1beta/models', 'files/ABC', 'files/a/b', 'https://evil.com/x', '']) {
+      assert.equal((await call('/pdf/ask', { body: ask(file) })).status, 400, file);
+      assert.equal((await call('/pdf/delete', { body: { file } })).status, 400, file);
+    }
+  });
+
+  test('livro ainda processando não apaga o livro (409, sem "expired")', async () => {
+    mockUpstream([{ status: 400, body: { error: { status: 'FAILED_PRECONDITION', message: 'File is not in an ACTIVE state' } } }]);
+    const res = await call('/pdf/ask', { body: ask() });
+    assert.equal(res.status, 409);
+    assert.equal((await res.json()).expired, undefined);
+  });
+
+  test('livro que sumiu do Google é marcado como expirado', async () => {
+    mockUpstream([{ status: 403, body: { error: { status: 'PERMISSION_DENIED', message: 'You do not have permission to access the File' } } }]);
+    const res = await call('/pdf/ask', { body: ask() });
+    assert.equal(res.status, 410);
+    assert.equal((await res.json()).expired, true);
+  });
+
+  test('400 que fala do arquivo também conta como expirado', async () => {
+    mockUpstream([{ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'The File abc123 does not exist' } } }]);
+    assert.equal((await call('/pdf/ask', { body: ask() })).status, 410);
+  });
+
+  test('outro 400 (pergunta longa demais) não apaga o livro', async () => {
+    mockUpstream([{ status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: 'The input token count exceeds the maximum' } } }]);
+    const res = await call('/pdf/ask', { body: ask() });
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).expired, undefined);
+  });
+
+  test('cota no principal + reserva aposentado avisa a cota', async () => {
+    mockUpstream([{ status: 429 }, { status: 404 }]);
+    assert.equal((await call('/pdf/ask', { body: ask() })).status, 429);
+  });
+
+  test('resposta boa traz o texto', async () => {
+    mockUpstream([{ status: 200, body: { candidates: [{ content: { parts: [{ text: 'Resumo.' }] } }] } }]);
+    const res = await call('/pdf/ask', { body: ask() });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { content: 'Resumo.' });
+  });
+});
