@@ -22,6 +22,7 @@ import {
   holyrics,
   loadHolyricsConfig,
   normalizeHost,
+  portFromHost,
   saveHolyricsConfig,
   type HolyricsConfig,
 } from '../holyrics/client';
@@ -86,9 +87,15 @@ export function HolyricsSheet({ visible, onClose, verseRefs, selectedText }: Pro
   }
 
   async function handleConnect() {
+    // Porta escrita junto do IP vale quando o campo da porta ficou vazio ou no padrão.
+    const typedPort = port.trim();
+    const hostPort = portFromHost(host);
     const next: HolyricsConfig = {
       host: normalizeHost(host),
-      port: port.trim() || DEFAULT_HOLYRICS_PORT,
+      port:
+        hostPort && (!typedPort || typedPort === DEFAULT_HOLYRICS_PORT)
+          ? hostPort
+          : typedPort || DEFAULT_HOLYRICS_PORT,
       token: token.trim(),
     };
     if (!next.host || !next.token) {
