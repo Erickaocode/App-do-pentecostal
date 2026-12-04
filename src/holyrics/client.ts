@@ -46,6 +46,12 @@ export function normalizeHost(input: string): string {
     .replace(/:\d+$/, '');
 }
 
+/** Porta escrita junto do IP ("192.168.0.10:9000"), se houver. */
+export function portFromHost(input: string): string | null {
+  const match = input.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').match(/:(\d+)$/);
+  return match ? match[1] : null;
+}
+
 export class HolyricsError extends Error {}
 
 interface DesktopBridge {
