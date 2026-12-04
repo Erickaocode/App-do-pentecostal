@@ -118,7 +118,15 @@ function NotesStackNavigator() {
         component={NotesListScreen}
         options={{ title: 'Anotações' }}
       />
-      <NotesStack.Screen name="NoteEditor" component={NoteEditorScreen} />
+      <NotesStack.Screen
+        name="NoteEditor"
+        component={NoteEditorScreen}
+        // Cada nota (ou rascunho novo) tem seu próprio editor; sem isso, abrir uma nota
+        // nova com outra já aberta trocaria só os parâmetros e escreveria na nota antiga.
+        getId={({ params }) =>
+          params?.noteId ? `nota-${params.noteId}` : params?.draftKey
+        }
+      />
     </NotesStack.Navigator>
   );
 }

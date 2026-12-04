@@ -245,7 +245,7 @@ export function ReadingScreen({ route, navigation }: Props) {
     if (!ref) return;
     navigation.getParent<any>()?.navigate('AnotacoesTab', {
       screen: 'NoteEditor',
-      params: { prefill: ref },
+      params: { prefill: ref, draftKey: String(Date.now()) },
       initial: false,
     });
   }

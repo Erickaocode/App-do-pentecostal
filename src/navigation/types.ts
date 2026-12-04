@@ -16,6 +16,8 @@ export type NotesStackParamList = {
   NotesList: undefined;
   NoteEditor: {
     noteId?: number;
+    /** Identifica uma nota nova: assim ela nunca reaproveita um editor já aberto. */
+    draftKey?: string;
     prefill?: {
       bookAbbrev: string;
       bookName: string;

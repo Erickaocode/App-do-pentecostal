@@ -201,7 +201,7 @@ export function HomeScreen({ navigation }: Props) {
       onPress: () =>
         navigation.getParent<any>()?.navigate('AnotacoesTab', {
           screen: 'NoteEditor',
-          params: {},
+          params: { draftKey: String(Date.now()) },
           initial: false,
         }),
     },

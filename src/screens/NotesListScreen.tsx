@@ -58,7 +58,7 @@ export function NotesListScreen({ navigation }: Props) {
         />
         <Pressable
           style={styles.addButton}
-          onPress={() => navigation.navigate('NoteEditor', {})}
+          onPress={() => navigation.navigate('NoteEditor', { draftKey: String(Date.now()) })}
         >
           <Ionicons name="add" size={24} color={colors.surface} />
         </Pressable>
@@ -78,7 +78,7 @@ export function NotesListScreen({ navigation }: Props) {
           </Text>
           <Pressable
             style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('NoteEditor', {})}
+            onPress={() => navigation.navigate('NoteEditor', { draftKey: String(Date.now()) })}
           >
             <Ionicons name="add" size={18} color={colors.surface} />
             <Text style={styles.emptyButtonText}>Criar a primeira anotação</Text>
