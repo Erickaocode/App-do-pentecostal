@@ -359,6 +359,14 @@ async function createWindow() {
     return { action: 'deny' };
   });
 
+  // A janela fica sempre no app: um link para fora abre no navegador, nunca aqui dentro
+  // (uma página de fora aqui teria acesso às funções do app, como o Holyrics).
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (isAppUrl(url, port)) return;
+    event.preventDefault();
+    if (isSafeExternalUrl(url)) shell.openExternal(url);
+  });
+
   mainWindow.webContents.on('did-finish-load', injectUpdateButton);
 
   mainWindow.loadURL(`http://127.0.0.1:${port}/`);
