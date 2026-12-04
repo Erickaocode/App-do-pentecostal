@@ -99,7 +99,8 @@ export function VerseSuggestions({
       const found = await suggestVerses(db, text, { exclude });
       // Uma busca antiga que termina depois não pode substituir a mais recente.
       if (current !== request.current) return;
-      let engine = prepareAi ? await prepareAi() : null;
+      // Se preparar a IA falhar, ficam as sugestões feitas no aparelho.
+      let engine = prepareAi ? await prepareAi().catch(() => null) : null;
       // A nuvem tem cota diária; acabou, fica só o motor do app, sem aviso.
       if (engine?.kind === 'cloud' && !(await canUseCloudSuggestion(userDb, plan))) engine = null;
       if (current !== request.current) return;
