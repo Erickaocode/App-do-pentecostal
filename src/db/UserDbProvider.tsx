@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
 const UserDbContext = createContext<SQLite.SQLiteDatabase | null>(null);
@@ -78,6 +78,39 @@ async function initUserDatabase(db: SQLite.SQLiteDatabase) {
   });
 }
 
+/**
+ * No navegador o banco precisa de acesso exclusivo aos arquivos do site. Se o app estiver
+ * aberto em outra aba (ou preso em segundo plano), o Safari recusa com um "UnknownError".
+ * Tentar de novo na mesma página não adianta (a tentativa que falhou deixa arquivos presos),
+ * então recarregamos a página algumas vezes antes de mostrar o erro.
+ */
+const WEB_RETRY_KEY = 'userdb-open-retries';
+const WEB_MAX_RETRIES = 2;
+
+function webStorage(): Storage | null {
+  try {
+    return Platform.OS === 'web' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Recarrega a página para tentar de novo. Devolve false quando as tentativas acabaram. */
+function retryWithReload(): boolean {
+  const storage = webStorage();
+  if (!storage) return false;
+  const tries = Number(storage.getItem(WEB_RETRY_KEY) ?? 0);
+  if (tries >= WEB_MAX_RETRIES) return false;
+  storage.setItem(WEB_RETRY_KEY, String(tries + 1));
+  setTimeout(() => window.location.reload(), 1200);
+  return true;
+}
+
+function reloadNow() {
+  webStorage()?.removeItem(WEB_RETRY_KEY);
+  window.location.reload();
+}
+
 /** Copia o que está no arquivo WAL para o arquivo principal do banco. */
 async function checkpoint(db: SQLite.SQLiteDatabase) {
   try {
@@ -103,9 +136,12 @@ export function UserDbProvider({
       try {
         const database = await SQLite.openDatabaseAsync('userdata.db');
         await initUserDatabase(database);
+        webStorage()?.removeItem(WEB_RETRY_KEY);
         if (!cancelled) setDb(database);
       } catch (e) {
-        if (!cancelled) setError(e as Error);
+        if (cancelled) return;
+        if (retryWithReload()) return; // continua na tela de carregando até recarregar
+        setError(e as Error);
       }
     })();
     return () => {
@@ -124,6 +160,21 @@ export function UserDbProvider({
   }, [db]);
 
   if (error) {
+    if (Platform.OS === 'web') {
+      return (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>Não foi possível abrir seus dados.</Text>
+          <Text style={styles.errorHelp}>
+            O App do Pentecostal pode estar aberto em outra aba ou janela. Feche as outras e toque
+            em Tentar de novo. Se você abriu o link pelo WhatsApp ou Instagram, abra no Safari.
+          </Text>
+          <Pressable style={styles.retryButton} onPress={reloadNow} accessibilityRole="button">
+            <Text style={styles.retryText}>Tentar de novo</Text>
+          </Pressable>
+          <Text style={styles.errorDetail}>{error.message}</Text>
+        </View>
+      );
+    }
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>Erro ao abrir o banco de dados local.</Text>
@@ -156,6 +207,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  errorHelp: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 10,
+    maxWidth: 360,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 18,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
   },
   errorDetail: {
     color: colors.textSecondary,
