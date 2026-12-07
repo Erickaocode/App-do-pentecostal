@@ -6,11 +6,11 @@
 //   sem conexão, usa a cópia guardada.
 // - Os outros arquivos têm o conteúdo no nome (index-abc123.js), então a cópia
 //   guardada nunca fica velha.
-const VERSION = '7f4952e20741';
+const VERSION = 'b5b689a964bb';
 const PRECACHE = [
   "./",
-  "_expo/static/js/web/index-ebe715eb6ba658a29c5ed003addd72b4.js",
-  "_expo/static/js/web/worker-3e1f87f8e8e6f28938be2b85c8be5c55.js",
+  "_expo/static/js/web/index-c7ae839a2ddea04f42003286d462cd10.js",
+  "_expo/static/js/web/worker-3a6b75378240a75acd0db41f1f389d63.js",
   "apple-touch-icon.png",
   "assets/assets/eks/badge.a70b92bff27f4cc445f2600c23c892f8.png",
   "assets/assets/eks/mark-p1.01386b3a97bbbb53f5d504b23fb5f217.png",
