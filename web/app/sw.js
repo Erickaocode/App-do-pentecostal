@@ -6,7 +6,7 @@
 //   sem conexão, usa a cópia guardada.
 // - Os outros arquivos têm o conteúdo no nome (index-abc123.js), então a cópia
 //   guardada nunca fica velha.
-const VERSION = '321e4f4cfc23';
+const VERSION = 'a8a97737b293';
 const PRECACHE = [
   "./",
   "_expo/static/js/web/index-c4f970ea5c8fc542f3118ba9f75f3299.js",
