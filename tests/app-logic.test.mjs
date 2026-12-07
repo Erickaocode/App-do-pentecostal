@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { escapeHtml, isHtml, noteToPlainText, plainToHtml, toNoteHtml } from '../src/utils/noteFormat.ts';
 import { findReferences } from '../src/suggest/references.ts';
 import { addDaysToKey, computeStreak, dayNumber } from '../src/utils/dates.ts';
+import { insightsHtmlParts, insightsPrompt, parseInsights } from '../src/ai/bookInsights.ts';
 
 // Livros de verdade, do mesmo banco que vai no app.
 const bible = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
@@ -90,5 +91,63 @@ describe('datas da sequência de dias', () => {
   test('número do dia avança um por dia (versículo do dia muda à meia-noite)', () => {
     assert.equal(dayNumber('2026-12-05') - dayNumber('2026-12-04'), 1);
     assert.equal(dayNumber('2027-01-01') - dayNumber('2026-12-31'), 1);
+  });
+});
+
+describe('observações do livro', () => {
+  const json = (o) => JSON.stringify(o);
+
+  test('lê o resumo e uma observação por ponto', () => {
+    const r = parseInsights(json({
+      sobre_o_livro: 'Livro de esboços.',
+      trata_do_tema: true,
+      observacoes: [{ ponto: 1, observacao: 'A (p. 2)' }, { ponto: 2, observacao: 'B' }, { ponto: 3, observacao: 'C' }],
+    }), 3);
+    assert.deepEqual(r, { about: 'Livro de esboços.', covered: true, points: ['A (p. 2)', 'B', 'C'] });
+  });
+
+  test('acha o JSON no meio do texto', () => {
+    const r = parseInsights('Claro! ```json\n' + json({ sobre_o_livro: 'X', observacoes: [] }) + '\n```', 2);
+    assert.deepEqual(r, { about: 'X', covered: true, points: ['', ''] });
+  });
+
+  test('alinha pelo número do ponto e completa os que faltam', () => {
+    const r = parseInsights(json({ sobre_o_livro: 'X', observacoes: [{ ponto: 3, observacao: 'C' }, { ponto: 1, observacao: 'A' }] }), 3);
+    assert.deepEqual(r.points, ['A', '', 'C']);
+  });
+
+  test('sem número, segue a ordem e ignora pontos a mais', () => {
+    const r = parseInsights(json({ sobre_o_livro: 'X', observacoes: ['A', { observacao: 'B' }, 'C'] }), 2);
+    assert.deepEqual(r.points, ['A', 'B']);
+  });
+
+  test('livro que não trata do tema', () => {
+    const r = parseInsights(json({ sobre_o_livro: 'X', trata_do_tema: false, observacoes: [] }), 1);
+    assert.equal(r.covered, false);
+  });
+
+  test('resposta sem JSON ou sem resumo é descartada', () => {
+    assert.equal(parseInsights('não consegui ler', 3), null);
+    assert.equal(parseInsights(json({ observacoes: ['A'] }), 1), null);
+  });
+
+  test('o pedido leva o tema e os pontos', () => {
+    const prompt = insightsPrompt('Fé', [{ title: 'Crer', explanation: 'Confiar' }]);
+    assert.match(prompt, /"Fé"/);
+    assert.match(prompt, /1\. Crer/);
+    assert.match(prompt, /sobre_o_livro/);
+  });
+
+  test('HTML das observações sai escapado', () => {
+    const parts = insightsHtmlParts({ about: '<b>x</b>', covered: true, points: ['<script>1</script>'] });
+    assert.equal(parts.about, '<h2>Sobre o livro</h2><div>&lt;b&gt;x&lt;/b&gt;</div>');
+    assert.equal(parts.point(0), '<blockquote><b>Do livro:</b> &lt;script&gt;1&lt;/script&gt;</blockquote>');
+    assert.equal(parts.point(5), '');
+  });
+
+  test('sem cobertura, os pontos ficam sem quadro', () => {
+    const parts = insightsHtmlParts({ about: 'X', covered: false, points: ['A'] });
+    assert.equal(parts.point(0), '');
+    assert.match(parts.about, /não trata desse tema/);
   });
 });

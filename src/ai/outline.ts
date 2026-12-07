@@ -3,6 +3,7 @@ import { getBooks, getVersesByRefs, type VerseWithBook } from '../db/bibleQuerie
 import { findReferences } from '../suggest/references';
 import { suggestVerses } from '../suggest/suggestVerses';
 import { escapeHtml } from '../utils/noteFormat';
+import { insightsHtmlParts, type BookInsights } from './bookInsights';
 import { aiChat, type AiEngine } from './engine';
 import { asList, asText, parseJsonLoose } from './ollama';
 
@@ -292,8 +293,12 @@ export async function generateOutline(
   return { outline: await offlineOutline(db, req) };
 }
 
-/** HTML para inserir na anotação (títulos, parágrafos e versículos em citação). */
-export function outlineToHtml(outline: SermonOutline): string {
+/**
+ * HTML para inserir na anotação (títulos, parágrafos e versículos em citação). Com as
+ * observações do livro, entra "Sobre o livro" antes da introdução e um quadro em cada ponto.
+ */
+export function outlineToHtml(outline: SermonOutline, insights?: BookInsights | null): string {
+  const book = insights ? insightsHtmlParts(insights) : null;
   const p = (text: string) => (text ? `<div>${escapeHtml(text)}</div>` : '');
   const verse = (v: VerseWithBook) => `<blockquote>${escapeHtml(citation(v))}</blockquote>`;
   const list = (items: string[]) =>
@@ -305,12 +310,14 @@ export function outlineToHtml(outline: SermonOutline): string {
     outline.baseVerse ? `<div><b>Texto base:</b></div>${verse(outline.baseVerse)}` : '',
     outline.study ? `<h2>Estudo do texto base</h2>` : '',
     ...paragraphs(outline.study).map(p),
+    book?.about ?? '',
     `<h2>Introdução</h2>`,
     p(outline.introduction),
     ...outline.points.flatMap((point, i) => [
       `<h2>${i + 1}. ${escapeHtml(point.title)}</h2>`,
       p(point.explanation),
       ...point.verses.map(verse),
+      book?.point(i) ?? '',
     ]),
     `<h2>Aplicação</h2>`,
     p(outline.application),
