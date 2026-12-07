@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 import { getSetting, setSetting } from '../db/userQueries';
 import { escapeHtml } from '../utils/noteFormat';
+import { insightsPrompt, parseInsights, type BookInsights } from './bookInsights';
 import { AiError, cloudUrl } from './engine';
 
 /**
@@ -193,7 +194,8 @@ function buildPrompt(req: BookRequest): string {
     case 'outline':
       return [
         `Monte um esboço de pregação ${subject(req.topic)}, baseado no que o autor ensina neste livro.`,
-        'Seções: ## Título, ## Texto base, ## Introdução, um ## para cada um dos 3 pontos (explicação, versículos e a página do livro de onde veio a ideia), ## Aplicação e ## Conclusão (terminando com um apelo).',
+        'Comece com ## Sobre o livro: 2 a 3 frases sobre o que o livro é e o que o autor ensina, para quem ainda não o conhece.',
+        'Depois as seções: ## Título, ## Texto base, ## Introdução, um ## para cada um dos 3 pontos (explicação, versículos e a página do livro de onde veio a ideia), ## Aplicação e ## Conclusão (terminando com um apelo).',
       ].join('\n');
     case 'study':
       return [
@@ -219,23 +221,20 @@ function historyFor(turns: BookTurn[]): { role: 'user' | 'model'; text: string }
   ]);
 }
 
-/** Pergunta ao EKS AI sobre o livro enviado. Devolve o texto pedido e a resposta. */
-export async function askBook(
+/** Manda um pedido sobre o livro pela ponte e devolve o texto da resposta. */
+async function postAsk(
   book: BookFile,
-  req: BookRequest,
-  options: { profile?: string; history?: BookTurn[] } = {}
-): Promise<BookTurn> {
+  system: string,
+  prompt: string,
+  history: { role: 'user' | 'model'; text: string }[] = []
+): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ASK_TIMEOUT_MS);
-  const prompt = buildPrompt(req);
-  const system = options.profile
-    ? `${SYSTEM_PROMPT}\n\nAdapte a linguagem e a profundidade a esta pessoa:\n${options.profile}`
-    : SYSTEM_PROMPT;
   try {
     const res = await fetch(cloudUrl('/pdf/ask'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ file: book.file, system, prompt, history: historyFor(options.history ?? []) }),
+      body: JSON.stringify({ file: book.file, system, prompt, history }),
       signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as
@@ -243,7 +242,7 @@ export async function askBook(
       | null;
     if (data?.expired) throw new BookExpiredError(data.error || 'O livro expirou. Envie o PDF de novo.');
     if (!res.ok) throw new AiError(data?.error || `O EKS AI respondeu com erro (${res.status}).`);
-    return { prompt, answer: data?.content?.trim() ?? '' };
+    return data?.content?.trim() ?? '';
   } catch (error) {
     if (error instanceof AiError) throw error;
     if ((error as Error)?.name === 'AbortError') {
@@ -253,6 +252,36 @@ export async function askBook(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function systemFor(profile?: string): string {
+  return profile
+    ? `${SYSTEM_PROMPT}\n\nAdapte a linguagem e a profundidade a esta pessoa:\n${profile}`
+    : SYSTEM_PROMPT;
+}
+
+/** Pergunta ao EKS AI sobre o livro enviado. Devolve o texto pedido e a resposta. */
+export async function askBook(
+  book: BookFile,
+  req: BookRequest,
+  options: { profile?: string; history?: BookTurn[] } = {}
+): Promise<BookTurn> {
+  const prompt = buildPrompt(req);
+  const answer = await postAsk(book, systemFor(options.profile), prompt, historyFor(options.history ?? []));
+  return { prompt, answer };
+}
+
+/** Lê o livro e traz o resumo dele e uma observação para cada ponto de um esboço já pronto. */
+export async function askBookInsights(
+  book: BookFile,
+  topic: string,
+  points: { title: string; explanation: string }[],
+  profile?: string
+): Promise<BookInsights> {
+  const answer = await postAsk(book, systemFor(profile), insightsPrompt(topic, points));
+  const insights = parseInsights(answer, points.length);
+  if (!insights) throw new AiError('O EKS AI não conseguiu ler o livro agora. Tente de novo.');
+  return insights;
 }
 
 /** Apaga o livro do Gemini antes das 48 horas (sem esperar resposta). */
