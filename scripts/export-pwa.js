@@ -66,8 +66,7 @@ const register = `<script>
 indexHtml = indexHtml.replace('</head>', register);
 // Edição Vitalício (web/v/<código>): o link é de convite, então fica fora do Google.
 if (PWA_DIR.startsWith('web/v/') && !indexHtml.includes('name="robots"')) {
-  indexHtml = indexHtml.replace('<meta charset="utf-8" />', '<meta charset="utf-8" />
-    <meta name="robots" content="noindex, nofollow" />');
+  indexHtml = indexHtml.replace('<meta charset="utf-8" />', '<meta charset="utf-8" />\n    <meta name="robots" content="noindex, nofollow" />');
 }
 fs.writeFileSync(indexPath, indexHtml);
 
