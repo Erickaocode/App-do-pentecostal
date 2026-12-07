@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { NOT_COVERED_TEXT, type BookInsights } from '../ai/bookInsights';
+import { askBookInsights, BookExpiredError, loadSavedBook, saveBook, type BookFile } from '../ai/books';
 import { engineLabel, type AiEngine } from '../ai/engine';
 import {
   generateOutline,
@@ -12,6 +14,7 @@ import {
 import { useBibleDb } from '../context/BibleContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
+import { useUserDb } from '../db/UserDbProvider';
 import { EksBadge } from './EksLogo';
 import { revealFocusedInput } from '../hooks/useKeyboardInset';
 import type { ThemeColors } from '../theme';
@@ -58,6 +61,27 @@ export function SermonOutlinePanel({
   const [warning, setWarning] = useState<string | null>(null);
   const [inserted, setInserted] = useState(false);
   const request = useRef(0);
+  // Observações do livro em PDF (opcional): só com livro enviado e o EKS AI na nuvem.
+  const userDb = useUserDb();
+  const [book, setBook] = useState<BookFile | null>(null);
+  const [insights, setInsights] = useState<BookInsights | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsWarning, setInsightsWarning] = useState<string | null>(null);
+  const insightsRequest = useRef(0);
+  const cloudOn = engine?.kind === 'cloud';
+
+  // O livro pode ter sido enviado na aba Livros depois que este painel abriu.
+  const refreshBook = useCallback(() => {
+    loadSavedBook(userDb).then(setBook).catch(() => {});
+  }, [userDb]);
+  useEffect(refreshBook, [refreshBook]);
+
+  function clearInsights() {
+    insightsRequest.current++;
+    setInsights(null);
+    setInsightsLoading(false);
+    setInsightsWarning(null);
+  }
 
   const effectiveTopic = topic.trim() || noteTitle.trim();
 
@@ -68,6 +92,8 @@ export function SermonOutlinePanel({
     setLoading(true);
     setWarning(null);
     setInserted(false);
+    clearInsights();
+    refreshBook();
     try {
       const ready = await prepareAi();
       if (current !== request.current) return;
@@ -93,9 +119,31 @@ export function SermonOutlinePanel({
     }
   }
 
+  async function handleInsights() {
+    if (!outline || !book || insightsLoading) return;
+    const current = ++insightsRequest.current;
+    setInsightsLoading(true);
+    setInsightsWarning(null);
+    try {
+      const result = await askBookInsights(book, outline.title, outline.points, guidance);
+      if (current !== insightsRequest.current) return;
+      setInsights(result);
+      setInserted(false);
+    } catch (error) {
+      if (current !== insightsRequest.current) return;
+      if (error instanceof BookExpiredError) {
+        setBook(null);
+        saveBook(userDb, null).catch(() => {});
+      }
+      setInsightsWarning((error as Error).message || 'Não foi possível ler o livro.');
+    } finally {
+      if (current === insightsRequest.current) setInsightsLoading(false);
+    }
+  }
+
   function handleInsert() {
     if (!outline) return;
-    onInsertHtml(outlineToHtml(outline));
+    onInsertHtml(outlineToHtml(outline, insights));
     setInserted(true);
   }
 
@@ -197,6 +245,13 @@ export function SermonOutlinePanel({
             </Text>
           ) : null}
           <Section title="Estudo do texto base" text={outline.study} styles={styles} />
+          {insights ? (
+            <View style={styles.bookBox}>
+              <Text style={styles.bookBoxTitle}>Sobre este livro</Text>
+              <Text style={styles.body}>{insights.about}</Text>
+              {!insights.covered ? <Text style={styles.bookMissing}>{NOT_COVERED_TEXT}</Text> : null}
+            </View>
+          ) : null}
           <Section title="Introdução" text={outline.introduction} styles={styles} />
           {outline.points.map((point, i) => (
             <View key={i} style={styles.section}>
@@ -209,6 +264,12 @@ export function SermonOutlinePanel({
                   <Text style={styles.verseRef}>{verseLabel(v)}</Text> — {v.text}
                 </Text>
               ))}
+              {insights?.covered && insights.points[i] ? (
+                <View style={styles.bookBox}>
+                  <Text style={styles.bookBoxTitle}>Do livro</Text>
+                  <Text style={styles.body}>{insights.points[i]}</Text>
+                </View>
+              ) : null}
             </View>
           ))}
           <Section title="Aplicação" text={outline.application} styles={styles} />
@@ -239,6 +300,29 @@ export function SermonOutlinePanel({
             </View>
           ) : null}
           <Text style={styles.signature}>{outlineSignature(outline)}</Text>
+
+          {book && cloudOn && !insights ? (
+            <Pressable
+              style={({ pressed }) => [styles.bookButton, insightsLoading && styles.disabled, pressed && styles.pressed]}
+              onPress={handleInsights}
+              disabled={insightsLoading}
+            >
+              {insightsLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Ionicons name="library-outline" size={17} color={colors.primary} />
+              )}
+              <View style={styles.styleText}>
+                <Text style={styles.insertText}>
+                  {insightsLoading ? 'O EKS AI está lendo o livro...' : 'Trazer observações do livro'}
+                </Text>
+                <Text style={styles.hint} numberOfLines={1}>
+                  Opcional · {book.title}
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
+          {insightsWarning ? <Text style={styles.warning}>{insightsWarning}</Text> : null}
 
           <Pressable
             style={({ pressed }) => [styles.insert, pressed && styles.pressed]}
@@ -364,5 +448,25 @@ function createStyles(colors: ThemeColors) {
       backgroundColor: colors.surfaceAlt,
     },
     insertText: { fontSize: 14, fontWeight: '700', color: colors.primary },
+    bookButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    bookBox: {
+      gap: 4,
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: 10,
+      padding: 10,
+      marginTop: 4,
+    },
+    bookBoxTitle: { fontSize: 12, fontWeight: '700', color: colors.primary, textTransform: 'uppercase' },
+    bookMissing: { fontSize: 13, fontStyle: 'italic', color: colors.textSecondary },
   });
 }
