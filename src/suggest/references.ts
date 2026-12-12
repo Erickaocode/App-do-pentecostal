@@ -4,7 +4,15 @@ export interface CitedReference {
   bookAbbrev: string;
   chapter: number;
   verse: number | null;
+  /** Último versículo de um trecho ("Romanos 2:1-4" → 4); null para um versículo só. */
+  endVerse: number | null;
 }
+
+/** Trechos maiores que isso são, quase sempre, engano de digitação. */
+const MAX_RANGE = 40;
+
+/** Palavras que ligam o começo e o fim de um trecho: "1-4" vira "1 ate 4"; "1 a 4" também vale. */
+const RANGE_WORDS = new Set(['ate', 'a']);
 
 /** Outros jeitos comuns de escrever o nome de um livro, já sem acento. */
 const ALIASES: Record<string, string[]> = {
@@ -63,8 +71,9 @@ export function findReferences(
     patternCache.set(books, patterns);
   }
 
-  // Sem acentos; ":" e "." viram espaço, então "8:28" vira "8 28".
-  const words = normalizeForReferences(text).split(' ');
+  // Sem acentos; ":" e "." viram espaço, então "8:28" vira "8 28". O traço de um trecho
+  // ("2:1-4") sumiria junto, por isso vira a palavra "ate" antes.
+  const words = normalizeForReferences(text.replace(/(\d)\s*[-–—]\s*(?=\d)/g, '$1 ate ')).split(' ');
   const found: CitedReference[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < words.length; i += 1) {
@@ -78,12 +87,19 @@ export function findReferences(
       const verse = verseWord !== undefined && /^\d{1,3}$/.test(verseWord) ? Number(verseWord) : null;
       if (!Number.isInteger(chapter) || chapter < 1 || !/^\d{1,3}$/.test(words[i + size])) continue;
       if (!pattern.isName && verse === null) continue;
-      const key = `${pattern.abbrev}:${chapter}:${verse ?? ''}`;
+      let endVerse: number | null = null;
+      const rangeWord = words[i + size + 2];
+      const endWord = words[i + size + 3];
+      if (verse !== null && RANGE_WORDS.has(rangeWord) && endWord !== undefined && /^\d{1,3}$/.test(endWord)) {
+        const end = Number(endWord);
+        if (end > verse && end - verse <= MAX_RANGE) endVerse = end;
+      }
+      const key = `${pattern.abbrev}:${chapter}:${verse ?? ''}-${endVerse ?? ''}`;
       if (!seen.has(key)) {
         seen.add(key);
-        found.push({ bookAbbrev: pattern.abbrev, chapter, verse });
+        found.push({ bookAbbrev: pattern.abbrev, chapter, verse, endVerse });
       }
-      i += size + (verse === null ? 0 : 1);
+      i += size + (verse === null ? 0 : 1) + (endVerse === null ? 0 : 2);
       break;
     }
   }

@@ -74,6 +74,20 @@ describe('referências bíblicas no texto', () => {
   test('texto comum não vira referência', () => {
     assert.deepEqual(refs('João foi ao mercado com Lucas'), []);
   });
+
+  const ranges = (text) =>
+    findReferences(text, books).map((r) => `${r.bookAbbrev} ${r.chapter}:${r.verse ?? ''}-${r.endVerse ?? ''}`);
+
+  test('trecho de versículos, com traço ou "a"', () => {
+    assert.deepEqual(ranges('Romanos 2: 1-4'), ['Rm 2:1-4']);
+    assert.deepEqual(ranges('Rm 2:1 – 4 e Jo 3:16'), ['Rm 2:1-4', 'Jo 3:16-']);
+    assert.deepEqual(ranges('Salmos 23:1 a 6'), ['Sl 23:1-6']);
+  });
+
+  test('trecho ao contrário ou grande demais vale só o primeiro versículo', () => {
+    assert.deepEqual(ranges('Rm 2:4-1'), ['Rm 2:4-']);
+    assert.deepEqual(ranges('Sl 119:1-176'), ['Sl 119:1-']);
+  });
 });
 
 describe('datas da sequência de dias', () => {
