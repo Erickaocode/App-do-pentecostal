@@ -29,6 +29,7 @@ export type EditorCommand =
   | { type: 'list'; value: ListKind }
   | { type: 'indent' | 'outdent' | 'quote' }
   | { type: 'color'; value: string | null }
+  | { type: 'highlight'; value: string | null }
   | { type: 'table' | 'tableRow' | 'tableCol' | 'tableDelete' }
   | { type: 'appendHtml'; value: string }
   | { type: 'focus' | 'blur' };
@@ -242,6 +243,27 @@ export default function RichNoteEditor({
     });
   }
 
+  /** Marca-texto: pinta o fundo do trecho selecionado; null tira a marcação. */
+  function applyHighlight(color: string | null) {
+    const editor = editorRef.current!;
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand('hiliteColor', false, color ?? 'transparent');
+    document.execCommand('styleWithCSS', false, 'false');
+    if (color) return;
+    // Tirar a marcação deixa "background-color: transparent" para trás; limpa isso.
+    editor.querySelectorAll<HTMLElement>('[style*="background-color"]').forEach((el) => {
+      const bg = el.style.backgroundColor;
+      if (bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') return;
+      el.style.removeProperty('background-color');
+      if (el.getAttribute('style')?.trim()) return;
+      el.removeAttribute('style');
+      if (el.tagName !== 'SPAN') return;
+      const parent = el.parentNode!;
+      while (el.firstChild) parent.insertBefore(el.firstChild, el);
+      parent.removeChild(el);
+    });
+  }
+
   function insertTable() {
     const cell = '<td><br></td>';
     const row = `<tr>${cell}${cell}</tr>`;
@@ -371,6 +393,9 @@ export default function RichNoteEditor({
       }
       case 'color':
         applyColor(command.value);
+        break;
+      case 'highlight':
+        applyHighlight(command.value);
         break;
       case 'table':
         insertTable();
@@ -550,6 +575,13 @@ html, body { margin: 0; padding: 0; background: transparent; }
   color: var(--secondary);
   position: absolute;
   pointer-events: none;
+}
+/* Marca-texto em tom pastel: o texto grifado fica escuro para ler bem também no tema escuro. */
+.rne-editor [style*="background-color"]:not([style*="transparent"]) {
+  color: #2B2620;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .rne-editor h1 { font-size: 27px; line-height: 1.25; font-weight: 700; margin: 6px 0 2px; }
 .rne-editor h2 { font-size: 21px; line-height: 1.3; font-weight: 700; margin: 6px 0 2px; }

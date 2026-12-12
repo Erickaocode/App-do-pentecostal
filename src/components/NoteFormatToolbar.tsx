@@ -39,6 +39,17 @@ const TEXT_COLORS: { value: string | null; label: string }[] = [
   { value: '#3478D9', label: 'Azul' },
 ];
 
+/** Marca-texto em cores pastel (fundo do trecho); null tira a marcação. */
+const HIGHLIGHT_COLORS: { value: string | null; label: string }[] = [
+  { value: null, label: 'Sem marca-texto' },
+  { value: '#FFF1A8', label: 'Amarelo' },
+  { value: '#CFEFC8', label: 'Verde' },
+  { value: '#CDE5F7', label: 'Azul' },
+  { value: '#F8D3E0', label: 'Rosa' },
+  { value: '#E3D7F5', label: 'Lilás' },
+  { value: '#FFDCC4', label: 'Pêssego' },
+];
+
 const TABLE_ACTIONS: {
   type: 'tableRow' | 'tableCol' | 'tableDelete';
   icon: IconName;
@@ -243,6 +254,31 @@ export function NoteFormatToolbar({ formats, editorFocused, onCommand, onPanelCh
               >
                 {item.value ? null : (
                   <MaterialCommunityIcons name="water-off-outline" size={16} color={colors.textSecondary} />
+                )}
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.highlightHeader}>
+            <MaterialCommunityIcons name="marker" size={16} color={colors.textSecondary} />
+            <Text style={styles.highlightTitle}>Marca-texto</Text>
+          </View>
+          <View style={styles.colorRow}>
+            {HIGHLIGHT_COLORS.map((item) => (
+              <Pressable
+                key={item.label}
+                onPress={() => onCommand('highlight', item.value)}
+                accessibilityLabel={`Marca-texto: ${item.label}`}
+                hitSlop={4}
+                style={[
+                  styles.colorDot,
+                  item.value
+                    ? { backgroundColor: item.value, borderColor: colors.border }
+                    : styles.colorNone,
+                ]}
+              >
+                {item.value ? null : (
+                  <MaterialCommunityIcons name="marker-cancel" size={16} color={colors.textSecondary} />
                 )}
               </Pressable>
             ))}
@@ -509,5 +545,7 @@ function createStyles(colors: ThemeColors) {
       justifyContent: 'center',
     },
     colorNone: { borderColor: colors.border, backgroundColor: colors.surfaceAlt },
+    highlightHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 6 },
+    highlightTitle: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   });
 }
