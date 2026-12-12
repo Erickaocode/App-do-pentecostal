@@ -2,14 +2,14 @@
   "expo": {
     "name": "App do Pentecostal",
     "slug": "app-do-pentecostal",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.erickaocode.appdopentecostal",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "pt-BR",
@@ -44,7 +44,7 @@
     },
     "android": {
       "package": "com.erickaocode.appdopentecostal",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#4E260A",
         "foregroundImage": "./assets/android-icon-foreground.png",
