@@ -231,7 +231,8 @@ export function NoteEditorScreen({ route, navigation }: Props) {
     const run = async (): Promise<boolean> => {
       if (deletedRef.current) return true;
       const { title: t, content: c, plain: p, verseRef: ref } = latestRef.current;
-      if (!p.trim()) {
+      // Só o título já é uma anotação: não pode se perder ao sair para ler um versículo.
+      if (!p.trim() && !t.trim()) {
         // Nota criada automaticamente nesta tela e depois apagada: não deixa uma nota vazia.
         if (createdHereRef.current && savedIdRef.current) {
           await deleteNote(db, savedIdRef.current);
@@ -258,6 +259,9 @@ export function NoteEditorScreen({ route, navigation }: Props) {
           createdHereRef.current = true;
         }
         lastSavedRef.current = snapshot;
+        // O editor roda numa WebView que pode recarregar (ex.: enquanto a pessoa lê na aba
+        // Bíblia). Ao recarregar ele começa do conteúdo inicial; mantido em dia, nada some.
+        setInitialHtml(c);
         setSaveStatus('saved');
         return true;
       } catch {
@@ -279,7 +283,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   const offerDeleteIfEmptied = useCallback(async () => {
     const id = savedIdRef.current;
     if (deletedRef.current || !id || createdHereRef.current) return;
-    if (latestRef.current.plain.trim()) return;
+    if (latestRef.current.plain.trim() || latestRef.current.title.trim()) return;
     const remove = await confirmAction({
       title: 'Anotação vazia',
       message: 'Você apagou todo o texto. Deseja excluir esta anotação? Se não, ela fica como estava.',
@@ -373,7 +377,7 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   }, [db, noteId, navigation]);
 
   async function handleSave() {
-    if (!plain.trim()) {
+    if (!plain.trim() && !title.trim()) {
       showMessage('Escreva algo', 'A anotação não pode ficar vazia.');
       return;
     }
