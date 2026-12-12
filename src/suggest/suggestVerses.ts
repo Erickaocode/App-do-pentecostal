@@ -23,7 +23,7 @@ export interface SuggestionItem {
 
 export interface SuggestionGroup {
   key: string;
-  kind: 'ai' | 'reference' | 'theme' | 'person' | 'words';
+  kind: 'ai' | 'passage' | 'reference' | 'theme' | 'person' | 'words';
   title: string;
   items: SuggestionItem[];
 }
@@ -168,11 +168,16 @@ export async function suggestVerses(
   const books = await booksOf(db);
   const bookName = new Map(books.map((b) => [b.abbrev, b.name]));
   const cited = findReferences(text, books).filter((r) => bookName.has(r.bookAbbrev));
+  // Um trecho ("Romanos 2:1-4") conta todos os versículos dele.
   const citedVerses = await getVersesByRefs(
     db,
     cited
       .filter((r): r is CitedReference & { verse: number } => r.verse !== null)
-      .map((r) => [r.bookAbbrev, r.chapter, r.verse])
+      .flatMap((r) => {
+        const refs: Ref[] = [];
+        for (let v = r.verse; v <= (r.endVerse ?? r.verse); v += 1) refs.push([r.bookAbbrev, r.chapter, v]);
+        return refs;
+      })
   );
 
   // Nunca sugere o versículo da própria anotação nem os que a pessoa já citou.
@@ -183,6 +188,28 @@ export async function suggestVerses(
   }
 
   const groups: SuggestionGroup[] = [];
+
+  // 0. Trechos que a pessoa citou: ela quer ler o trecho inteiro, então ele vem primeiro.
+  const ranges = cited.filter(
+    (r): r is CitedReference & { verse: number; endVerse: number } => r.verse !== null && r.endVerse !== null
+  );
+  for (const range of ranges.slice(0, MAX_REFERENCE_GROUPS)) {
+    const items = citedVerses.filter(
+      (v) =>
+        v.book_abbrev === range.bookAbbrev &&
+        v.chapter === range.chapter &&
+        v.verse >= range.verse &&
+        v.verse <= range.endVerse
+    );
+    if (items.length === 0) continue;
+    const name = bookName.get(range.bookAbbrev) ?? range.bookAbbrev;
+    groups.push({
+      key: `passage:${range.bookAbbrev}:${range.chapter}:${range.verse}-${range.endVerse}`,
+      kind: 'passage',
+      title: `${name} ${range.chapter}:${range.verse}-${range.endVerse}`,
+      items: items.map((v) => ({ verse: v })),
+    });
+  }
 
   // 1. Temas e personagens. O texto dos versículos citados também conta aqui
   //    (citar Salmos 23:4 já fala de medo), mas o que a pessoa escreveu vem primeiro.
@@ -210,10 +237,20 @@ export async function suggestVerses(
       });
     }
   }
-  const topicGroups = groups.length;
+  const topicGroups = groups.filter((g) => g.kind === 'theme' || g.kind === 'person').length;
 
-  // 2. Continuação das passagens que a pessoa citou.
-  for (const verse of citedVerses.slice(0, MAX_REFERENCE_GROUPS)) {
+  // 2. Continuação das passagens que a pessoa citou (de um trecho, a partir do fim dele).
+  const lastCited = cited
+    .filter((r): r is CitedReference & { verse: number } => r.verse !== null)
+    .map((r) => {
+      const last = r.endVerse ?? r.verse;
+      const verse = citedVerses.find(
+        (v) => v.book_abbrev === r.bookAbbrev && v.chapter === r.chapter && v.verse === last
+      );
+      return verse ? { verse, label: r.endVerse ? `${r.verse}-${r.endVerse}` : `${r.verse}` } : null;
+    })
+    .filter((c): c is { verse: VerseWithBook; label: string } => c !== null);
+  for (const { verse, label } of lastCited.slice(0, MAX_REFERENCE_GROUPS)) {
     const next = await getVersesByRefs(db, [
       [verse.book_abbrev, verse.chapter, verse.verse + 1],
       [verse.book_abbrev, verse.chapter, verse.verse + 2],
@@ -224,7 +261,7 @@ export async function suggestVerses(
       groups.push({
         key: `ref:${refKey(verse.book_abbrev, verse.chapter, verse.verse)}`,
         kind: 'reference',
-        title: `Continuação de ${verse.book_name} ${verse.chapter}:${verse.verse}`,
+        title: `Continuação de ${verse.book_name} ${verse.chapter}:${label}`,
         items: items.map((v) => ({ verse: v })),
       });
     }

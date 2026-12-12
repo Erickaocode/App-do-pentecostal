@@ -30,11 +30,17 @@ function isCited(text: string, verse: VerseWithBook): boolean {
   return false;
 }
 
+/** Versículo já inserido pelas sugestões: "Romanos 2:1 — “..." (o separador da anotação). */
+function isInserted(text: string, verse: VerseWithBook): boolean {
+  return text.includes(`${verse.book_name} ${verse.chapter}:${verse.verse} — “`);
+}
+
 /** Com menos que isso ainda não dá para entender do que a anotação fala. */
 const MIN_TEXT_LENGTH = 12;
 
 const GROUP_ICONS: Record<SuggestionGroup['kind'], keyof typeof Ionicons.glyphMap> = {
   ai: 'sparkles',
+  passage: 'book-outline',
   theme: 'pricetag-outline',
   person: 'person-outline',
   reference: 'link-outline',
@@ -142,12 +148,14 @@ export function VerseSuggestions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [suggestSignal]);
 
-  // Versículos que a pessoa já inseriu saem da lista; grupos que ficarem vazios somem.
+  // Versículos que a pessoa já citou ou inseriu saem da lista; grupos que ficarem vazios
+  // somem. No trecho que ela escreveu ("Romanos 2:1-4") a referência já está no texto, então
+  // ali só sai o que ela inseriu.
   const visible = groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        ({ verse }) => !isCited(citedText, verse)
+      items: group.items.filter(({ verse }) =>
+        group.kind === 'passage' ? !isInserted(citedText, verse) : !isCited(citedText, verse)
       ),
     }))
     .filter((group) => group.items.length > 0);
