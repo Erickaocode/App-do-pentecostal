@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
@@ -187,12 +188,16 @@ export function RootNavigator() {
       <Tab.Screen
         name="AnotacoesTab"
         component={NotesStackNavigator}
-        options={{
+        options={({ route }) => ({
           title: 'Anotações',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="document-text" color={color} focused={focused} />
           ),
-        }}
+          // Dentro da anotação a barra de abas sai: a tela fica toda para escrever.
+          ...(getFocusedRouteNameFromRoute(route) === 'NoteEditor'
+            ? { tabBarStyle: { display: 'none' as const } }
+            : null),
+        })}
       />
       <Tab.Screen
         name="AssinaturasTab"
