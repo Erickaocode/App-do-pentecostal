@@ -26,7 +26,7 @@
     --radius: 18px;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -120,8 +120,9 @@
   .panel[hidden] { display: none; }
   .panel h3 { font-size: 21px; color: var(--primary-dark); }
   .panel .detected { display: inline-block; margin-left: 8px; font-family: -apple-system, "Segoe UI", sans-serif; font-size: 11px; font-weight: 800; color: #fff; background: var(--accent); padding: 3px 9px; border-radius: 999px; vertical-align: middle; }
-  .steps { margin: 18px 0 22px; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; }
+  .steps { margin: 18px 0 22px; padding: 0; list-style: none; counter-reset: s; }
   .steps li { counter-increment: s; position: relative; padding-left: 38px; font-size: 15px; min-height: 26px; }
+  .steps li + li { margin-top: 12px; }
   .steps li::before {
     content: counter(s); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
