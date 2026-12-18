@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { detectIntent, INTENT_GUIDANCE } from '../ml/intent';
 import type { SuggestionItem } from '../suggest/suggestVerses';
 import { aiChat, type AiEngine } from './engine';
 import { asList, asText, parseJsonLoose } from './ollama';
@@ -26,6 +27,8 @@ export async function aiSuggestVerses(
   /** Temas que o aprendizado de máquina do aparelho viu no texto (dica, opcional). */
   themeHints: string[] = []
 ): Promise<SuggestionItem[]> {
+  // O aparelho reconhece o tipo da anotação (pregação, oração...) e a IA ajusta a escolha.
+  const intent = detectIntent(text);
   const answer = await aiChat(
     engine,
     [
@@ -34,6 +37,7 @@ export async function aiSuggestVerses(
         role: 'user',
         content: [
           `Anotação:\n${text.slice(0, 3000)}`,
+          intent ? INTENT_GUIDANCE[intent] : '',
           profile ? `Escolha e explique pensando nesta pessoa:\n${profile}` : '',
           themeHints.length > 0
             ? `Temas que parecem estar no texto (confira, não são certeza): ${themeHints.join('; ')}.`
