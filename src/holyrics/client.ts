@@ -101,7 +101,7 @@ export async function holyricsRequest<T = unknown>(
       'Não foi possível conectar ao Holyrics. Confira se o celular está no mesmo Wi-Fi do computador, o IP, a porta e se o API Server está ativado.'
     );
   }
-  let json: { status?: string; data?: T; error?: string } | null = null;
+  let json: { status?: string; data?: T; error?: unknown } | null = null;
   try {
     json = JSON.parse(res.body);
   } catch {}
@@ -110,7 +110,8 @@ export async function holyricsRequest<T = unknown>(
     throw new HolyricsError(`O Holyrics respondeu de um jeito inesperado (código ${res.status}).`);
   }
   if (json.status !== 'ok') {
-    const error = json.error ?? 'erro desconhecido';
+    // O erro pode vir como objeto: sem isso a mensagem viraria "[object Object]".
+    const error = typeof json.error === 'string' && json.error ? json.error : 'erro desconhecido';
     if (/token/i.test(error)) {
       throw new HolyricsError('Token inválido. Confira o token criado no API Server do Holyrics.');
     }
