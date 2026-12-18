@@ -92,10 +92,12 @@ export async function holyricsRequest<T = unknown>(
       'Não foi possível conectar ao Holyrics. Confira se o celular está no mesmo Wi-Fi do computador, o IP, a porta e se o API Server está ativado.'
     );
   }
-  let json: { status?: string; data?: T; error?: string };
+  let json: { status?: string; data?: T; error?: string } | null = null;
   try {
     json = JSON.parse(res.body);
-  } catch {
+  } catch {}
+  // "null", número ou texto solto também não é uma resposta do Holyrics.
+  if (!json || typeof json !== 'object') {
     throw new HolyricsError(`O Holyrics respondeu de um jeito inesperado (código ${res.status}).`);
   }
   if (json.status !== 'ok') {
