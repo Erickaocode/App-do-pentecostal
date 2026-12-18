@@ -1,16 +1,16 @@
 import { countTokens } from './tokenize';
 
 /**
- * Classificador Naive Bayes multinomial: aprende com exemplos (texto → rótulo) contando
- * quantas vezes cada atributo aparece em cada rótulo. É pequeno, rápido e aprende aos
- * poucos (`learn` pode ser chamado a qualquer hora), por isso cabe dentro do celular.
- */
-/**
  * Suavização: quanto um atributo nunca visto num rótulo ainda conta. Com 1 (Laplace) e um
  * vocabulário grande, todas as chances ficam parecidas; 0,1 deixa o palpite mais firme.
  */
 const ALPHA = 0.1;
 
+/**
+ * Classificador Naive Bayes multinomial: aprende com exemplos (texto → rótulo) contando
+ * quantas vezes cada atributo aparece em cada rótulo. É pequeno, rápido e aprende aos
+ * poucos (`learn` pode ser chamado a qualquer hora), por isso cabe dentro do celular.
+ */
 export interface NaiveBayesModel {
   /** Quantos exemplos cada rótulo já viu. */
   docs: Record<string, number>;
