@@ -207,4 +207,54 @@ export const themeExamples: Record<string, string[]> = {
     'o sangue derramado no Calvário me lavou',
     'mensagem de Páscoa sobre o terceiro dia',
   ],
+  Avivamento: [
+    'a igreja precisa voltar ao primeiro amor',
+    'queremos ver o mover de Deus como em Atos',
+    'noite de glória com gente se rendendo no altar',
+  ],
+  'Obediência': [
+    'Deus mandou e eu fiquei adiando',
+    'fazer a vontade dEle mesmo sem entender',
+    'obedecer é melhor do que sacrificar',
+  ],
+  'Palavra de Deus': [
+    'quero ler a Bíblia inteira este ano',
+    'meditar nas Escrituras todas as manhãs',
+    'a Bíblia é lâmpada para os meus pés',
+  ],
+  'Inveja e comparação': [
+    'vejo a vida dos outros nas redes e me sinto menos',
+    'fico incomodado quando o irmão é elogiado',
+    'por que com ele dá certo e comigo não',
+  ],
+  'Unidade e comunhão': [
+    'a igreja está dividida por causa de uma briga',
+    'precisamos andar juntos como um só corpo',
+    'célula na casa da irmã com comunhão e lanche',
+  ],
+  'Língua e palavras': [
+    'falei o que não devia e magoei alguém',
+    'cuidado com a murmuração e a fofoca na igreja',
+    'quero que minhas palavras edifiquem',
+  ],
+  'Milagres e sinais': [
+    'o tumor sumiu e os médicos não explicam',
+    'testemunho do milagre que aconteceu no culto',
+    'Deus ainda faz maravilhas hoje',
+  ],
+  'Restauração e volta para Deus': [
+    'fiquei anos longe da igreja e quero voltar',
+    'estava desviado e o Pai me recebeu de braços abertos',
+    'Deus está reconstruindo o que foi quebrado',
+  ],
+  'Céu e vida eterna': [
+    'como será a nossa morada eterna',
+    'não haverá mais choro nem dor lá',
+    'a esperança de ver Jesus face a face',
+  ],
+  'Liderança e serviço': [
+    'fui escolhido para liderar o departamento infantil',
+    'como cuidar das ovelhas que Deus me confiou',
+    'servir a mesa é tão importante quanto pregar',
+  ],
 };
