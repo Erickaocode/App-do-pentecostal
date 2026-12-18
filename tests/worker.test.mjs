@@ -118,6 +118,12 @@ describe('/chat', () => {
     assert.equal((await call('/chat', { body: big })).status, 413);
   });
 
+  test('corpo acima de 64 KB é recusado sem ler tudo', async () => {
+    mockUpstream([]);
+    const huge = JSON.stringify({ messages: [{ role: 'user', content: 'a' }], lixo: 'x'.repeat(70 * 1024) });
+    assert.equal((await call('/chat', { body: huge })).status, 413);
+  });
+
   test('pedido sem mensagens válidas dá 400', async () => {
     assert.equal((await call('/chat', { body: { messages: [{ role: 'hacker', content: 'x' }] } })).status, 400);
     assert.equal((await call('/chat', { body: 'não é json' })).status, 400);
