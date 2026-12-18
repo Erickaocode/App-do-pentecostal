@@ -5,7 +5,7 @@ import { countTokens, tokenize } from '../src/ml/tokenize.ts';
 import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, trainThemeModel } from '../src/ml/themeModel.ts';
-import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, preference, recordPicked, recordShown } from '../src/ml/feedback.ts';
+import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
 import { emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
@@ -155,5 +155,31 @@ describe('retorno da pessoa', () => {
     for (let i = 0; i < MAX_EXAMPLES + 50; i += 1) recordPicked(state, 'x', 'Medo', ['medo']);
     assert.ok(Object.keys(state.verses).length <= MAX_VERSES);
     assert.equal(state.examples.length, MAX_EXAMPLES);
+  });
+});
+
+describe('registro guardado', () => {
+  test('ida e volta', () => {
+    const state = emptyFeedback();
+    recordShown(state, ['Jo:3:16']);
+    recordPicked(state, 'Jo:3:16', 'Amor', ['amor']);
+    const back = parseFeedback(serializeFeedback(state));
+    assert.deepEqual(back.verses['Jo:3:16'], { shown: 1, picked: 1 });
+    assert.deepEqual(back.examples, [{ tokens: ['amor'], theme: 'Amor' }]);
+  });
+
+  test('estragado vira registro vazio', () => {
+    assert.deepEqual(Object.keys(parseFeedback('{x').verses), []);
+    assert.deepEqual(parseFeedback(null).examples, []);
+  });
+
+  test('partes adulteradas saem, o resto fica', () => {
+    const raw = JSON.stringify({
+      verses: { a: { shown: 2, picked: 1 }, b: { shown: -1, picked: 0 }, c: 'x' },
+      examples: [{ tokens: ['fe'], theme: 'Fé e dúvida' }, { tokens: [1], theme: 'x' }, null],
+    });
+    const back = parseFeedback(raw);
+    assert.deepEqual(Object.keys(back.verses), ['a']);
+    assert.equal(back.examples.length, 1);
   });
 });
