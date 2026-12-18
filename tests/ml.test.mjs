@@ -6,6 +6,7 @@ import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
+import { buildIndex, findSimilar } from '../src/ml/similar.ts';
 import { detectIntent } from '../src/ml/intent.ts';
 import { rankGroups, rankItems, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
@@ -266,5 +267,35 @@ describe('tipo da anotação', () => {
   test('texto sem pista não tem tipo', () => {
     assert.equal(detectIntent('fui ao mercado'), null);
     assert.equal(detectIntent(''), null);
+  });
+});
+
+describe('anotações parecidas', () => {
+  const notes = [
+    { id: 1, text: 'Pregação sobre Davi e Golias: a coragem diante dos gigantes' },
+    { id: 2, text: 'Estudo sobre o jejum de Daniel e a oração' },
+    { id: 3, text: 'Receita de bolo de cenoura' },
+    { id: 4, text: 'Os gigantes da vida e a coragem de Davi' },
+  ];
+  const index = buildIndex(notes);
+
+  test('acha as que falam do mesmo assunto', () => {
+    const hits = findSimilar(index, 'Davi enfrentou o gigante com coragem');
+    assert.deepEqual(hits.map((h) => h.id).sort(), [1, 4]);
+  });
+
+  test('não mostra a própria anotação', () => {
+    assert.ok(!findSimilar(index, notes[0].text, { excludeId: 1 }).some((h) => h.id === 1));
+  });
+
+  test('nota entre 0 e 1, da maior para a menor', () => {
+    const hits = findSimilar(index, 'coragem de Davi contra os gigantes', { minScore: 0 });
+    assert.ok(hits.every((h) => h.score >= 0 && h.score <= 1 + 1e-9));
+    assert.ok(hits.every((h, i) => i === 0 || hits[i - 1].score >= h.score));
+  });
+
+  test('assunto sem relação não traz nada', () => {
+    assert.deepEqual(findSimilar(index, 'computador quebrado'), []);
+    assert.deepEqual(findSimilar(buildIndex([]), 'Davi'), []);
   });
 });
