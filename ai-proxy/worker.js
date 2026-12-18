@@ -195,6 +195,8 @@ const GEMINI_API = 'https://generativelanguage.googleapis.com';
 /** Limite do Gemini para PDF: 50 MB e até 1.000 páginas. */
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const MAX_PDF_PROMPT_CHARS = 30000;
+/** Instruções do app para o livro (~1 mil caracteres + perfil): acima disso é abuso da ponte. */
+const MAX_PDF_SYSTEM_CHARS = 4000;
 /** Conversa sobre o livro: até 6 mensagens anteriores (perguntas e respostas). */
 const MAX_PDF_HISTORY = 6;
 const MAX_PDF_OUTPUT_TOKENS = 8192;
@@ -271,7 +273,7 @@ async function askPdf(request, env, cors) {
   const input = await readJson(request);
   if (input === undefined) return reply(413, { error: 'Pergunta grande demais.' }, cors);
   const file = typeof input?.file === 'string' ? input.file : '';
-  const system = typeof input?.system === 'string' ? input.system : '';
+  const system = typeof input?.system === 'string' ? input.system.slice(0, MAX_PDF_SYSTEM_CHARS) : '';
   const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
   if (!FILE_NAME.test(file) || !prompt) return reply(400, { error: 'Pedido inválido.' }, cors);
   const history = Array.isArray(input?.history)
