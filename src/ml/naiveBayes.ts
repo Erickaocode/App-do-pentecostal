@@ -61,3 +61,36 @@ export function predict(model: NaiveBayesModel, tokens: string[]): Prediction[] 
     .map((s) => ({ label: s.label, probability: s.e / sum }))
     .sort((a, b) => b.probability - a.probability);
 }
+
+/** Modelo em texto, para guardar nas configurações do aparelho. */
+export function serializeModel(model: NaiveBayesModel): string {
+  return JSON.stringify(model);
+}
+
+function isCountMap(value: unknown): value is Record<string, number> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+  );
+}
+
+/** Lê um modelo guardado. Texto estragado ou adulterado vira null (e o app treina de novo). */
+export function parseModel(raw: string | null): NaiveBayesModel | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw) as Partial<NaiveBayesModel>;
+    if (!isCountMap(data.docs) || !isCountMap(data.totals)) return null;
+    if (typeof data.counts !== 'object' || data.counts === null || Array.isArray(data.counts)) return null;
+    if (!Object.values(data.counts).every(isCountMap)) return null;
+    if (typeof data.vocab !== 'object' || data.vocab === null || Array.isArray(data.vocab)) return null;
+    // Sem protótipo: um rótulo "__proto__" ou "constructor" vira só mais um rótulo.
+    const clean = (obj: object) => Object.assign(Object.create(null), obj);
+    const counts = clean({});
+    for (const [label, map] of Object.entries(data.counts)) counts[label] = clean(map);
+    return { docs: clean(data.docs), counts, totals: clean(data.totals), vocab: clean(data.vocab) };
+  } catch {
+    return null;
+  }
+}
