@@ -38,6 +38,7 @@
     "web": "expo start --web",
     "export:pwa": "node scripts/export-pwa.js",
     "test": "node --import ./tests/register.mjs --test \"tests/**/*.test.mjs\"",
+    "eval:ml": "node --import ./tests/register.mjs scripts/ml-eval.mjs",
     "build:android:apk": "npx eas-cli@latest build --platform android --profile preview",
     "build:android:vitalicio": "npx eas-cli@latest build --platform android --profile vitalicio",
     "build:android:aab": "npx eas-cli@latest build --platform android --profile production",
