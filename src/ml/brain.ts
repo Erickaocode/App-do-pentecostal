@@ -35,7 +35,8 @@ async function buildBase(bibleDb: SQLiteDatabase): Promise<NaiveBayesModel> {
   return trainThemeModel(themes, themeExamples, verseTexts);
 }
 
-function baseModel(bibleDb: SQLiteDatabase): Promise<NaiveBayesModel> {
+/** Modelo de temas sem o ajuste da pessoa (para quem só tem a Bíblia em mãos). */
+export function baseModel(bibleDb: SQLiteDatabase): Promise<NaiveBayesModel> {
   let promise = baseCache.get(bibleDb);
   if (!promise) {
     promise = buildBase(bibleDb);
