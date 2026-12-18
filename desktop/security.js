@@ -40,4 +40,12 @@ function resolveStaticPath(root, requestUrl) {
   return filePath;
 }
 
-module.exports = { isSafeExternalUrl, isAppUrl, resolveStaticPath };
+/** Permissões que o app usa (copiar texto, avisos, tela cheia). Câmera, microfone etc. nunca. */
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'notifications', 'fullscreen']);
+
+/** Só a página do próprio app recebe permissão, e só das que ele usa. */
+function isAllowedPermission(permission, requestingUrl, port) {
+  return ALLOWED_PERMISSIONS.has(permission) && isAppUrl(requestingUrl, port);
+}
+
+module.exports = { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission };
