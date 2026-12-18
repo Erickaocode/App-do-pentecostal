@@ -5,7 +5,7 @@ import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
-import { loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
+import { confidentTheme, loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
 import { rankGroups, verseKey } from '../ml/rank';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
@@ -174,8 +174,14 @@ export function VerseSuggestions({
   /** Insere e ensina o app: o texto da anotação passa a apontar para o tema do grupo. */
   function handleInsert(group: SuggestionGroup, verse: VerseWithBook) {
     onInsert(verse);
-    const theme = group.kind === 'theme' ? group.title : undefined;
-    notePicked(userDb, verseKey(verse), theme, text).catch(() => {});
+    // Grupo de tema ensina o próprio tema; os do EKS AI, o tema que o modelo vê com certeza.
+    const theme =
+      group.kind === 'theme'
+        ? Promise.resolve(group.title)
+        : group.kind === 'ai'
+          ? confidentTheme(db, userDb, text).catch(() => undefined)
+          : Promise.resolve(undefined);
+    theme.then((t) => notePicked(userDb, verseKey(verse), t, text)).catch(() => {});
   }
 
   useEffect(() => {
