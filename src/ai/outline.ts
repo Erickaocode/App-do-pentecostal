@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getBooks, getVersesByRefs, type VerseWithBook } from '../db/bibleQueries';
+import { baseModel } from '../ml/brain';
 import { findReferences } from '../suggest/references';
 import { suggestVerses } from '../suggest/suggestVerses';
 import { escapeHtml } from '../utils/noteFormat';
@@ -81,7 +82,9 @@ export async function resolveReferences(
 
 async function offlineOutline(db: SQLiteDatabase, req: OutlineRequest): Promise<SermonOutline> {
   const title = req.title.trim();
-  const groups = await suggestVerses(db, [title, req.notes ?? ''].join('\n'));
+  // O modelo de temas acha o assunto pelo sentido, mesmo sem palavra-gatilho no título.
+  const model = await baseModel(db).catch(() => undefined);
+  const groups = await suggestVerses(db, [title, req.notes ?? ''].join('\n'), { model });
   const pool = groups.flatMap((g) => g.items.map((i) => i.verse));
   const mainTopic = groups.find((g) => g.kind === 'theme' || g.kind === 'person')?.title ?? title;
   const person = groups.find((g) => g.kind === 'person');
