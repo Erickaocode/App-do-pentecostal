@@ -40,7 +40,11 @@ function reply(status, body, cors) {
   const { allowed: _ignored, ...headers } = cors;
   return new Response(status === 204 ? null : JSON.stringify(body), {
     status,
-    headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
+    headers: {
+      ...headers,
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
 }
 
