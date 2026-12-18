@@ -268,7 +268,8 @@ async function uploadPdf(request, env, cors) {
 }
 
 async function askPdf(request, env, cors) {
-  const input = await request.json().catch(() => null);
+  const input = await readJson(request);
+  if (input === undefined) return reply(413, { error: 'Pergunta grande demais.' }, cors);
   const file = typeof input?.file === 'string' ? input.file : '';
   const system = typeof input?.system === 'string' ? input.system : '';
   const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
@@ -348,7 +349,7 @@ async function askPdf(request, env, cors) {
 }
 
 async function deletePdf(request, env, cors) {
-  const input = await request.json().catch(() => null);
+  const input = await readJson(request);
   const file = typeof input?.file === 'string' ? input.file : '';
   if (!FILE_NAME.test(file)) return reply(400, { error: 'Pedido inválido.' }, cors);
   await fetch(`${GEMINI_API}/v1beta/${file}`, {
