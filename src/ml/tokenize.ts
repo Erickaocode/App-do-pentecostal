@@ -11,6 +11,7 @@ export function tokenize(text: string): string[] {
     .filter((w) => w.length >= 3 && !isStopword(w) && !/^\d+$/.test(w))
     .map(stem);
   const tokens = [...words];
+  for (const w of words) if (w.length >= 6) tokens.push(`${w.slice(0, 5)}~`);
   for (let i = 0; i + 1 < words.length; i += 1) tokens.push(`${words[i]}_${words[i + 1]}`);
   return tokens;
 }
