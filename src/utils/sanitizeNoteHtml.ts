@@ -22,13 +22,21 @@ const ALLOWED_TAGS = new Set([
 /** Atributos que a formatação usa (cor, classes de lista, células mescladas). */
 const ALLOWED_ATTRS = new Set(['style', 'class', 'color', 'colspan', 'rowspan']);
 
-/** CSS que poderia buscar algo de fora ou rodar código em navegadores antigos. */
-const UNSAFE_STYLE = /url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:/i;
+/**
+ * CSS que poderia buscar algo de fora ou rodar código em navegadores antigos.
+ * A barra invertida também sai: com ela dá para escrever "u\72l(" e enganar o filtro.
+ */
+const UNSAFE_STYLE =
+  /url\s*\(|image-set\s*\(|image\s*\(|cross-fade\s*\(|src\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\/i;
+
+export function isUnsafeStyle(style: string): boolean {
+  return UNSAFE_STYLE.test(style);
+}
 
 function cleanElement(el: Element): void {
   for (const attr of Array.from(el.attributes)) {
     const name = attr.name.toLowerCase();
-    if (!ALLOWED_ATTRS.has(name) || (name === 'style' && UNSAFE_STYLE.test(attr.value))) {
+    if (!ALLOWED_ATTRS.has(name) || (name === 'style' && isUnsafeStyle(attr.value))) {
       el.removeAttribute(attr.name);
     }
   }
