@@ -52,6 +52,12 @@ export function portFromHost(input: string): string | null {
   return match ? match[1] : null;
 }
 
+/** IP ou nome do computador (sem barra, @ ou espaço) e porta de 1 a 65535. */
+export function isValidAddress(host: string, port: string): boolean {
+  const n = Number(port);
+  return /^[A-Za-z0-9.-]{1,253}$/.test(host) && /^\d{1,5}$/.test(port) && n >= 1 && n <= 65535;
+}
+
 export class HolyricsError extends Error {}
 
 interface DesktopBridge {
@@ -83,6 +89,9 @@ export async function holyricsRequest<T = unknown>(
   action: string,
   params: Record<string, unknown> = {}
 ): Promise<T | undefined> {
+  if (!isValidAddress(config.host, config.port)) {
+    throw new HolyricsError('Endereço do Holyrics inválido. Confira o IP (ex.: 192.168.0.10) e a porta (ex.: 8091).');
+  }
   const url = `http://${config.host}:${config.port}/api/${action}?token=${encodeURIComponent(config.token)}`;
   let res: { status: number; body: string };
   try {
