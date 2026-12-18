@@ -135,6 +135,19 @@ ipcMain.handle('check-for-updates', (event) => {
   return handleUpdateCheckRequest();
 });
 
+/** Respostas da rede local passam de 10 MB? Corta: um servidor estranho não trava o app. */
+const MAX_LOCAL_RESPONSE = 10 * 1024 * 1024;
+
+function readLimited(req, res, resolve) {
+  let data = '';
+  res.setEncoding('utf8');
+  res.on('data', (chunk) => {
+    data += chunk;
+    if (data.length > MAX_LOCAL_RESPONSE) req.destroy(new Error('Resposta grande demais'));
+  });
+  res.on('end', () => resolve({ status: res.statusCode || 0, body: data }));
+}
+
 // Pedidos ao API Server do Holyrics (rede local). Saem por aqui porque, dentro da
 // janela, o navegador bloquearia a chamada para outro endereço (CORS).
 ipcMain.handle('holyrics-request', (event, url, body) => {
@@ -161,12 +174,7 @@ ipcMain.handle('holyrics-request', (event, url, body) => {
         headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
         timeout: 5000,
       },
-      (res) => {
-        let data = '';
-        res.setEncoding('utf8');
-        res.on('data', (chunk) => (data += chunk));
-        res.on('end', () => resolve({ status: res.statusCode || 0, body: data }));
-      }
+      (res) => readLimited(req, res, resolve)
     );
     req.on('timeout', () => req.destroy(new Error('Tempo esgotado')));
     req.on('error', reject);
@@ -201,12 +209,9 @@ ipcMain.handle('ollama-request', (event, url, method, body) => {
     const headers = body
       ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
       : {};
-    const req = client.request(parsed, { method, headers, timeout: 180000 }, (res) => {
-      let data = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk) => (data += chunk));
-      res.on('end', () => resolve({ status: res.statusCode || 0, body: data }));
-    });
+    const req = client.request(parsed, { method, headers, timeout: 180000 }, (res) =>
+      readLimited(req, res, resolve)
+    );
     req.on('timeout', () => req.destroy(new Error('Tempo esgotado')));
     req.on('error', reject);
     req.end(body || undefined);
