@@ -38,6 +38,7 @@ import { SermonOutlinePanel } from '../components/SermonOutlinePanel';
 import { hasProFeatures, usePlan } from '../context/PlanContext';
 import { SermonTimerPanel } from '../components/SermonTimerPanel';
 import { findVerseReferences } from '../holyrics/client';
+import { SimilarNotes } from '../components/SimilarNotes';
 import { VerseSuggestions } from '../components/VerseSuggestions';
 import type { VerseWithBook } from '../db/bibleQueries';
 import { useUserDb } from '../db/UserDbProvider';
@@ -596,6 +597,11 @@ export function NoteEditorScreen({ route, navigation }: Props) {
                   onOpen={handleOpenVerse}
                   suggestSignal={suggestSignal}
                   prepareAi={prepareAi}
+                />
+                <SimilarNotes
+                  text={[title, withoutCitations(plain)].filter(Boolean).join('\n')}
+                  excludeId={noteId ?? savedIdRef.current}
+                  onOpen={(id) => navigation.push('NoteEditor', { noteId: id })}
                 />
                 <Text style={[styles.saveStatus, saveStatus === 'error' && styles.saveStatusError]}>
                   {saveStatus === 'saving'
