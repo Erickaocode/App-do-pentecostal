@@ -3,7 +3,14 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
-const { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission } = require('./security');
+const {
+  isSafeExternalUrl,
+  isAppUrl,
+  resolveStaticPath,
+  isAllowedPermission,
+  isAllowedOllamaPath,
+  isAllowedHolyricsPath,
+} = require('./security');
 
 const REPO = 'Erickaocode/App-do-pentecostal';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
@@ -163,7 +170,7 @@ ipcMain.handle('holyrics-request', (event, url, body) => {
       reject(new Error('Endereço inválido'));
       return;
     }
-    if (parsed.protocol !== 'http:' || !parsed.pathname.startsWith('/api/')) {
+    if (parsed.protocol !== 'http:' || !isAllowedHolyricsPath(parsed.pathname)) {
       reject(new Error('Endereço do Holyrics inválido'));
       return;
     }
@@ -182,7 +189,7 @@ ipcMain.handle('holyrics-request', (event, url, body) => {
   });
 });
 
-// Ollama (IA local): só GET/POST para /api/ do endereço que a pessoa configurou.
+// Ollama (IA local): só GET/POST para /api/chat e /api/tags.
 // Tempo maior que o do Holyrics: um esboço inteiro pode levar minutos num PC comum.
 ipcMain.handle('ollama-request', (event, url, method, body) => {
   return new Promise((resolve, reject) => {
@@ -197,7 +204,7 @@ ipcMain.handle('ollama-request', (event, url, method, body) => {
       reject(new Error('Endereço inválido'));
       return;
     }
-    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.pathname.startsWith('/api/')) {
+    if (!['http:', 'https:'].includes(parsed.protocol) || !isAllowedOllamaPath(parsed.pathname)) {
       reject(new Error('Endereço do Ollama inválido'));
       return;
     }
