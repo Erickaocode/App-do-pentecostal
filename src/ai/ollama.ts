@@ -149,8 +149,8 @@ export async function ollamaChat(
   }
   if (res.status !== 200) throw new OllamaError(`O Ollama respondeu com erro (${res.status}).`);
   try {
-    const parsed = JSON.parse(res.body) as { message?: { content?: string } };
-    return parsed.message?.content ?? '';
+    const parsed = JSON.parse(res.body) as { message?: { content?: unknown } } | null;
+    return asText(parsed?.message?.content);
   } catch {
     throw new OllamaError('Resposta inesperada do Ollama.');
   }
