@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { countTokens, tokenize } from '../src/ml/tokenize.ts';
-import { emptyModel, learn, predict } from '../src/ml/naiveBayes.ts';
+import { emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
   test('tira acentos, palavras vazias e números', () => {
@@ -51,5 +51,33 @@ describe('Naive Bayes', () => {
     const model = trained();
     learn(model, tokenize('ansiedade nervoso'), 'ansiedade', 3);
     assert.equal(predict(model, tokenize('nervoso'))[0].label, 'ansiedade');
+  });
+});
+
+describe('modelo guardado', () => {
+  test('ida e volta mantém as previsões', () => {
+    const model = emptyModel();
+    learn(model, tokenize('medo pavor'), 'medo');
+    learn(model, tokenize('alegria feliz'), 'alegria');
+    const back = parseModel(serializeModel(model));
+    assert.equal(predict(back, tokenize('pavor'))[0].label, 'medo');
+  });
+
+  test('texto estragado vira null', () => {
+    assert.equal(parseModel('{nada'), null);
+    assert.equal(parseModel(''), null);
+    assert.equal(parseModel(null), null);
+  });
+
+  test('números adulterados são recusados', () => {
+    assert.equal(parseModel(JSON.stringify({ docs: { a: -1 }, counts: {}, totals: {}, vocab: {} })), null);
+    assert.equal(parseModel(JSON.stringify({ docs: { a: 'x' }, counts: {}, totals: {}, vocab: {} })), null);
+    assert.equal(parseModel(JSON.stringify({ docs: {}, counts: [], totals: {}, vocab: {} })), null);
+  });
+
+  test('rótulo __proto__ não contamina objetos', () => {
+    const raw = '{"docs":{"__proto__":1},"counts":{"__proto__":{"x":1}},"totals":{"__proto__":1},"vocab":{"x":true}}';
+    parseModel(raw);
+    assert.equal({}.x, undefined);
   });
 });
