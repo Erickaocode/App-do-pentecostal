@@ -6,6 +6,7 @@ import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
+import { detectIntent } from '../src/ml/intent.ts';
 import { rankGroups, rankItems, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
@@ -249,5 +250,21 @@ describe('ordem pelo gosto da pessoa', () => {
   test('grupos continuam na mesma ordem', () => {
     const groups = [{ key: 'a', items: [v('Sl', 23, 1)] }, { key: 'b', items: [v('Fp', 4, 6)] }];
     assert.deepEqual(rankGroups(groups, emptyFeedback()).map((g) => g.key), ['a', 'b']);
+  });
+});
+
+describe('tipo da anotação', () => {
+  test('reconhece cada tipo em frases novas', () => {
+    assert.equal(detectIntent('vou pregar sábado sobre Davi e Golias'), 'sermao');
+    assert.equal(detectIntent('orem pelo meu primo que está no hospital'), 'oracao');
+    assert.equal(detectIntent('hoje no meu devocional li Salmos 23'), 'devocional');
+    assert.equal(detectIntent('vamos estudar o livro de Atos e o contexto'), 'estudo');
+    assert.equal(detectIntent('músicas para o louvor de quinta'), 'louvor');
+    assert.equal(detectIntent('Deus me curou e quero testemunhar'), 'testemunho');
+  });
+
+  test('texto sem pista não tem tipo', () => {
+    assert.equal(detectIntent('fui ao mercado'), null);
+    assert.equal(detectIntent(''), null);
   });
 });
