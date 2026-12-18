@@ -135,9 +135,19 @@ export function VerseSuggestions({
         if (exclude) skip.add(`${exclude.bookAbbrev}:${exclude.chapter}:${exclude.verse}`);
         try {
           let via: 'cloud' | 'ollama' | null = null;
-          const items = await aiSuggestVerses(db, engine, text, skip, guidance, (v) => {
-            via = v;
-          });
+          // Os temas achados no aparelho vão como dica para a IA entender mais rápido.
+          const hints = found.filter((g) => g.kind === 'theme' || g.kind === 'person').map((g) => g.title);
+          const items = await aiSuggestVerses(
+            db,
+            engine,
+            text,
+            skip,
+            guidance,
+            (v) => {
+              via = v;
+            },
+            hints
+          );
           // Só conta a cota quando a nuvem respondeu de fato (o Ollama reserva não conta).
           if (via === 'cloud' && items.length > 0) recordCloudSuggestion(userDb);
           if (current !== request.current) return;
