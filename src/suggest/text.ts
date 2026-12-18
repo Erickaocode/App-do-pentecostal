@@ -34,6 +34,11 @@ const STOPWORDS = new Set(
   sermao tema topico licao ensinar ensino falar falando quero precisamos devemos vamos irmaos`.split(/\s+/)
 );
 
+/** A palavra (já normalizada) é uma das que não ajudam a entender o assunto? */
+export function isStopword(word: string): boolean {
+  return STOPWORDS.has(word);
+}
+
 /**
  * Palavras da anotação que valem uma busca: as que mais se repetem primeiro (são o
  * assunto da anotação) e, no empate, as mais longas (mais específicas).
