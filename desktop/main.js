@@ -3,7 +3,7 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const fs = require('fs');
-const { isSafeExternalUrl, isAppUrl, resolveStaticPath } = require('./security');
+const { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission } = require('./security');
 
 const REPO = 'Erickaocode/App-do-pentecostal';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
@@ -371,6 +371,15 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
     },
   });
+
+  // Por padrão o Electron libera tudo (câmera, microfone, localização...): aqui só o que o app usa.
+  const { session } = mainWindow.webContents;
+  session.setPermissionRequestHandler((wc, permission, callback, details) => {
+    callback(isAllowedPermission(permission, details.requestingUrl || wc.getURL(), port));
+  });
+  session.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
+    isAllowedPermission(permission, requestingOrigin, port)
+  );
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternalUrl(url)) shell.openExternal(url);
