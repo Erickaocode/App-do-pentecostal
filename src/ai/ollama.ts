@@ -7,7 +7,10 @@ import { getSetting, setSetting } from '../db/userQueries';
  * API: POST {url}/api/chat  e  GET {url}/api/tags (modelos instalados).
  *
  * Para o celular alcançar o computador, o Ollama precisa ouvir na rede:
- *   OLLAMA_HOST=0.0.0.0  e  OLLAMA_ORIGINS=*   (variáveis de ambiente do Ollama)
+ *   OLLAMA_HOST=0.0.0.0   (variável de ambiente do Ollama)
+ * O app web (iPhone) também precisa de OLLAMA_ORIGINS=https://erickaocode.github.io. Nunca
+ * "*": com isso qualquer site aberto no computador poderia usar e apagar os modelos.
+ * O app de celular e o do computador não mandam Origin, então não precisam disso.
  */
 
 export interface OllamaConfig {
