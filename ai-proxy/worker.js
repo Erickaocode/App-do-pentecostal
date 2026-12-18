@@ -121,12 +121,9 @@ export default {
 
     if (pdfRoute) return pdfRoute(request, env, cors);
 
-    let input;
-    try {
-      input = await request.json();
-    } catch {
-      return reply(400, { error: 'Pedido inválido.' }, cors);
-    }
+    const input = await readJson(request);
+    if (input === undefined) return reply(413, { error: 'Texto grande demais para a IA.' }, cors);
+    if (input === null) return reply(400, { error: 'Pedido inválido.' }, cors);
     const messages = Array.isArray(input?.messages)
       ? input.messages
           .filter((m) => m && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string')
