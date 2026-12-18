@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { clearCache, getCached, hashKey, setCached } from '../src/ai/cache.ts';
+import { buildSuggestMessages, MAX_NOTE_CHARS } from '../src/ai/suggestPrompt.ts';
 
 describe('cache das respostas da IA', () => {
   beforeEach(() => clearCache());
@@ -37,5 +38,29 @@ describe('cache das respostas da IA', () => {
     setCached('novo', 'v');
     assert.equal(getCached('k0'), 'v');
     assert.equal(getCached('k1'), null);
+  });
+});
+
+describe('pedido de versículos para a IA', () => {
+  const user = (input) => buildSuggestMessages(input)[1].content;
+
+  test('leva a anotação, o tipo, o perfil e as dicas', () => {
+    const content = user({ text: 'medo do futuro', intent: 'oracao', profile: 'recém-convertido', themeHints: ['Medo'] });
+    assert.match(content, /medo do futuro/);
+    assert.match(content, /pedido de oração/);
+    assert.match(content, /recém-convertido/);
+    assert.match(content, /Medo/);
+  });
+
+  test('sem extras, só a anotação e o pedido', () => {
+    assert.doesNotMatch(user({ text: 'fé' }), /Temas que parecem|pensando nesta pessoa/);
+  });
+
+  test('anotação longa é cortada', () => {
+    assert.ok(user({ text: 'a'.repeat(MAX_NOTE_CHARS + 500) }).length < MAX_NOTE_CHARS + 200);
+  });
+
+  test('o sistema pede só JSON', () => {
+    assert.match(buildSuggestMessages({ text: 'x' })[0].content, /SOMENTE com JSON/);
   });
 });
