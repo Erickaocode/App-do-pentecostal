@@ -4,6 +4,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const {
+  CONTENT_SECURITY_POLICY,
   isSafeExternalUrl,
   isAppUrl,
   resolveStaticPath,
@@ -306,14 +307,21 @@ function startServer(root) {
                 res.end('Não encontrado');
                 return;
               }
-              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.writeHead(200, {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+              });
               res.end(indexData);
             });
             return;
           }
 
           const ext = path.extname(filePath).toLowerCase();
-          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          res.writeHead(200, {
+            'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+            'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+            'X-Content-Type-Options': 'nosniff',
+          });
           res.end(data);
         });
       });
