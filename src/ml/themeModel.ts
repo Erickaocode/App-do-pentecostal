@@ -1,9 +1,10 @@
 import type { Theme } from '../suggest/themes';
-import { emptyModel, learn, predict, type NaiveBayesModel } from './naiveBayes';
+import type { LearnedExample } from './feedback';
+import { cloneModel, emptyModel, learn, predict, type NaiveBayesModel } from './naiveBayes';
 import { tokenize } from './tokenize';
 
 /** Peso de cada fonte de treino: frases de exemplo ensinam mais que palavras soltas. */
-const WEIGHT = { name: 2, trigger: 1, example: 3, verse: 1 };
+const WEIGHT = { name: 2, trigger: 1, example: 3, verse: 1, personal: 2 };
 
 /**
  * Modelo de temas treinado com o que o app já sabe: nome e gatilhos de cada tema e as
@@ -20,6 +21,19 @@ export function trainThemeModel(
     for (const trigger of theme.triggers) learn(model, tokenize(trigger), theme.name, WEIGHT.trigger);
     for (const sentence of examples[theme.name] ?? []) learn(model, tokenize(sentence), theme.name, WEIGHT.example);
     for (const text of verseTexts[theme.name] ?? []) learn(model, tokenize(text), theme.name, WEIGHT.verse);
+  }
+  return model;
+}
+
+/**
+ * Modelo ajustado para a pessoa: o modelo base mais os textos dela que levaram a inserir um
+ * versículo de um tema. Quem escreve "luta" pensando em batalha espiritual ensina isso ao app.
+ * Exemplos de temas que não existem mais são ignorados.
+ */
+export function personalize(base: NaiveBayesModel, examples: LearnedExample[]): NaiveBayesModel {
+  const model = cloneModel(base);
+  for (const { tokens, theme } of examples) {
+    if (base.docs[theme] !== undefined) learn(model, tokens, theme, WEIGHT.personal);
   }
   return model;
 }
