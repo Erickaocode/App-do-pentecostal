@@ -11,7 +11,18 @@ import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } fr
 
 describe('tokenizador', () => {
   test('tira acentos, palavras vazias e números', () => {
-    assert.deepEqual(tokenize('Estou com MEDO de 2026').filter((t) => !t.includes('_')), ['medo']);
+    const tokens = tokenize('Estou com MEDO de 2026');
+    assert.ok(tokens.includes('medo'));
+    assert.ok(!tokens.some((t) => t.includes('estou') || t.includes('2026')));
+  });
+
+  test('palavras de hoje ganham as palavras da Bíblia', () => {
+    assert.ok(tokenize('dinheiro').includes('riquez'));
+  });
+
+  test('prefixo pega variações da mesma palavra', () => {
+    assert.ok(tokenize('discutimos').includes('discu~'));
+    assert.ok(tokenize('discussão').includes('discu~'));
   });
 
   test('palavras longas viram radical', () => {
