@@ -5,7 +5,7 @@ import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
-import { loadFeedback, noteShown, themeModel } from '../ml/brain';
+import { loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
 import { rankGroups, verseKey } from '../ml/rank';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
@@ -161,6 +161,13 @@ export function VerseSuggestions({
     }
   }
 
+  /** Insere e ensina o app: o texto da anotação passa a apontar para o tema do grupo. */
+  function handleInsert(group: SuggestionGroup, verse: VerseWithBook) {
+    onInsert(verse);
+    const theme = group.kind === 'theme' ? group.title : undefined;
+    notePicked(userDb, verseKey(verse), theme, text).catch(() => {});
+  }
+
   useEffect(() => {
     if (suggestSignal > 0) handleSuggest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -243,7 +250,7 @@ export function VerseSuggestions({
                 {verse.text}
               </Text>
               <View style={styles.actions}>
-                <Pressable style={styles.action} onPress={() => onInsert(verse)} hitSlop={6}>
+                <Pressable style={styles.action} onPress={() => handleInsert(group, verse)} hitSlop={6}>
                   <Ionicons name="add-circle-outline" size={17} color={colors.primary} />
                   <Text style={styles.actionText}>Inserir na anotação</Text>
                 </Pressable>
