@@ -8,6 +8,8 @@ import {
 } from '../db/bibleQueries';
 import type { BibleBook } from '../types';
 import { people } from './people';
+import type { NaiveBayesModel } from '../ml/naiveBayes';
+import { guessThemes } from '../ml/themeModel';
 import { findReferences, type CitedReference } from './references';
 import { keywords, normalize, stem } from './text';
 import { themes } from './themes';
@@ -116,6 +118,28 @@ function findTopics(padded: string): Topic[] {
   return topics
     .filter((topic) => !suppressed.has(topic.key))
     .sort((a, b) => b.hits - a.hits || a.firstAt - b.firstAt);
+}
+
+/**
+ * Temas que o modelo de aprendizado de máquina vê no texto e as palavras-gatilho não pegaram
+ * ("não consigo desligar a cabeça" → ansiedade). Entram depois dos achados por gatilho.
+ */
+function guessedTopics(model: NaiveBayesModel, text: string, known: Set<string>): Topic[] {
+  const topics: Topic[] = [];
+  for (const guess of guessThemes(model, text)) {
+    const theme = themes.find((t) => t.name === guess.theme);
+    if (!theme || known.has(`theme:${theme.name}`)) continue;
+    topics.push({
+      key: `theme:${theme.name}`,
+      kind: 'theme',
+      title: theme.name,
+      refs: theme.verses,
+      hits: 0,
+      firstAt: Infinity,
+      guessed: true,
+    });
+  }
+  return topics;
 }
 
 /** Cada palavra-chave vira um "conceito": ela mesma mais os sinônimos bíblicos dela. */
