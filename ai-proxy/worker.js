@@ -119,6 +119,15 @@ export default {
       }
     }
 
+    // Envio de livro pesa mais (até 50 MB e espaço no Google): tem limite próprio, mais rígido.
+    if (url.pathname === '/pdf' && env.PDF_LIMITER) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      const { success } = await env.PDF_LIMITER.limit({ key: ip });
+      if (!success) {
+        return reply(429, { error: 'Muitos livros enviados seguidos. Espere alguns minutos.' }, cors);
+      }
+    }
+
     if (pdfRoute) return pdfRoute(request, env, cors);
 
     const input = await readJson(request);
