@@ -56,4 +56,55 @@ export const themeExamples: Record<string, string[]> = {
     'espero um dia novo depois dessa fase',
     'olho para frente esperando a promessa se cumprir',
   ],
+  Amor: [
+    'quero aprender a amar como Cristo amou',
+    'o amor verdadeiro se doa sem esperar nada',
+    'como amar quem é difícil de conviver',
+  ],
+  'Casamento e relacionamento': [
+    'eu e meu esposo estamos brigando muito',
+    'estou namorando e quero fazer do jeito certo',
+    'nosso casamento esfriou e quero reacender',
+  ],
+  'Família e filhos': [
+    'meu filho adolescente está rebelde e afastado',
+    'quero criar meus filhos no caminho do Senhor',
+    'minha mãe e meu pai não se falam mais',
+  ],
+  'Trabalho, dinheiro e provisão': [
+    'fui demitido e as contas estão chegando',
+    'o aluguel venceu e não tenho como pagar',
+    'estou procurando uma vaga faz meses',
+    'abri meu negócio e as vendas caíram',
+  ],
+  'Doença e cura': [
+    'o médico deu o diagnóstico e fiquei sem chão',
+    'minha tia vai fazer cirurgia semana que vem',
+    'estou internado esperando o resultado',
+  ],
+  'Cansaço e falta de forças': [
+    'estou esgotado, trabalho demais e não descanso',
+    'não aguento mais carregar tudo sozinho',
+    'minhas forças acabaram nessa semana',
+  ],
+  Solidão: [
+    'ninguém me procura, me sinto invisível',
+    'mudei de cidade e não conheço ninguém',
+    'passo o fim de semana inteiro sem conversar com alguém',
+  ],
+  'Sabedoria e decisões': [
+    'não sei se aceito a proposta ou fico onde estou',
+    'preciso escolher a faculdade e estou dividido',
+    'quero direção antes de tomar essa decisão',
+  ],
+  'Paciência e espera': [
+    'faz anos que oro pela mesma coisa',
+    'a resposta está demorando e eu quero desistir',
+    'aprender a esperar o tempo de Deus',
+  ],
+  'Oração': [
+    'quero ter uma vida de intimidade no quarto secreto',
+    'acordei de madrugada para buscar a Deus',
+    'pedidos para a reunião de clamor de sexta',
+  ],
 };
