@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const {
+  CONTENT_SECURITY_POLICY,
   isSafeExternalUrl,
   isAppUrl,
   resolveStaticPath,
@@ -77,4 +78,11 @@ test('ponte do Holyrics: só /api/{Ação}', () => {
   assert.equal(isAllowedHolyricsPath('/api/x/y'), false);
   assert.equal(isAllowedHolyricsPath('/admin'), false);
   assert.equal(isAllowedHolyricsPath('/api/'), false);
+});
+
+test('política de conteúdo bloqueia plugins, formulários e moldura', () => {
+  assert.match(CONTENT_SECURITY_POLICY, /object-src 'none'/);
+  assert.match(CONTENT_SECURITY_POLICY, /form-action 'none'/);
+  assert.match(CONTENT_SECURITY_POLICY, /frame-ancestors 'none'/);
+  assert.match(CONTENT_SECURITY_POLICY, /base-uri 'self'/);
 });
