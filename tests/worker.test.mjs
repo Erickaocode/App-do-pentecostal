@@ -185,6 +185,20 @@ describe('/pdf (envio do livro)', () => {
     assert.equal(res.status, 413);
   });
 
+  test('limite próprio de envio de livros devolve 429', async () => {
+    mockUpstream([]);
+    const env = makeEnv({ PDF_LIMITER: { limit: async () => ({ success: false }) } });
+    const res = await call('/pdf', { body: new TextEncoder().encode('%PDF-1.7'), headers: { 'Content-Type': 'application/pdf' }, env });
+    assert.equal(res.status, 429);
+  });
+
+  test('o limite de livros não trava as perguntas', async () => {
+    mockUpstream([{ status: 200, body: { candidates: [{ content: { parts: [{ text: 'ok' }] } }] } }]);
+    const env = makeEnv({ PDF_LIMITER: { limit: async () => ({ success: false }) } });
+    const res = await call('/pdf/ask', { body: { file: 'files/abc123', prompt: 'Resuma' }, env });
+    assert.equal(res.status, 200);
+  });
+
   test('PDF vazio dá 400', async () => {
     assert.equal((await call('/pdf', { body: new Uint8Array(0), headers: { 'Content-Type': 'application/pdf' } })).status, 400);
   });
