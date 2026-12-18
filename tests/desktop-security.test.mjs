@@ -4,7 +4,14 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission } = require('../desktop/security.js');
+const {
+  isSafeExternalUrl,
+  isAppUrl,
+  resolveStaticPath,
+  isAllowedPermission,
+  isAllowedOllamaPath,
+  isAllowedHolyricsPath,
+} = require('../desktop/security.js');
 
 test('links externos: só web e e-mail', () => {
   assert.equal(isSafeExternalUrl('https://github.com/x'), true);
@@ -55,4 +62,19 @@ test('permissões: só as do app e só para o app', () => {
   assert.equal(isAllowedPermission('geolocation', 'http://127.0.0.1:5000/', 5000), false);
   assert.equal(isAllowedPermission('notifications', 'https://site-qualquer.com/', 5000), false);
   assert.equal(isAllowedPermission('notifications', 'http://127.0.0.1:6000/', 5000), false);
+});
+
+test('ponte do Ollama: só conversar e listar modelos', () => {
+  assert.equal(isAllowedOllamaPath('/api/chat'), true);
+  assert.equal(isAllowedOllamaPath('/api/tags'), true);
+  assert.equal(isAllowedOllamaPath('/api/delete'), false);
+  assert.equal(isAllowedOllamaPath('/api/pull'), false);
+  assert.equal(isAllowedOllamaPath('/api/chat/../delete'), false);
+});
+
+test('ponte do Holyrics: só /api/{Ação}', () => {
+  assert.equal(isAllowedHolyricsPath('/api/GetCurrentPresentation'), true);
+  assert.equal(isAllowedHolyricsPath('/api/x/y'), false);
+  assert.equal(isAllowedHolyricsPath('/admin'), false);
+  assert.equal(isAllowedHolyricsPath('/api/'), false);
 });
