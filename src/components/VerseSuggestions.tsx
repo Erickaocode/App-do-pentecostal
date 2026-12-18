@@ -5,8 +5,8 @@ import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
-import { loadFeedback, themeModel } from '../ml/brain';
-import { rankGroups } from '../ml/rank';
+import { loadFeedback, noteShown, themeModel } from '../ml/brain';
+import { rankGroups, verseKey } from '../ml/rank';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
@@ -35,6 +35,13 @@ function isCited(text: string, verse: VerseWithBook): boolean {
 /** Versículo já inserido pelas sugestões: "Romanos 2:1 — “..." (o separador da anotação). */
 function isInserted(text: string, verse: VerseWithBook): boolean {
   return text.includes(`${verse.book_name} ${verse.chapter}:${verse.verse} — “`);
+}
+
+/** Conta, para o aprendizado, os versículos e temas que apareceram (sem esperar a gravação). */
+function logShown(userDb: Parameters<typeof noteShown>[0], list: SuggestionGroup[]): void {
+  const keys = list.flatMap((g) => g.items.map((i) => verseKey(i.verse)));
+  const themeNames = list.filter((g) => g.kind === 'theme').map((g) => g.title);
+  if (keys.length > 0) noteShown(userDb, keys, themeNames).catch(() => {});
 }
 
 /** Com menos que isso ainda não dá para entender do que a anotação fala. */
@@ -121,6 +128,7 @@ export function VerseSuggestions({
         // As sugestões sem internet já aparecem; as da IA chegam depois, no topo.
         setGroups(found);
         setSearchedText(text);
+        logShown(userDb, found);
         const skip = new Set(
           found.flatMap((g) => g.items.map(({ verse: v }) => `${v.book_abbrev}:${v.chapter}:${v.verse}`))
         );
@@ -134,7 +142,9 @@ export function VerseSuggestions({
           if (via === 'cloud' && items.length > 0) recordCloudSuggestion(userDb);
           if (current !== request.current) return;
           if (items.length > 0) {
-            setGroups([{ key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI', items }, ...found]);
+            const aiGroup: SuggestionGroup = { key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI', items };
+            setGroups([aiGroup, ...found]);
+            logShown(userDb, [aiGroup]);
           }
         } catch {
           // Sem aviso: ficam as sugestões feitas no aparelho.
@@ -143,6 +153,7 @@ export function VerseSuggestions({
       }
       setGroups(found);
       setSearchedText(text);
+      logShown(userDb, found);
     } catch {
       if (current === request.current) setGroups([]);
     } finally {
