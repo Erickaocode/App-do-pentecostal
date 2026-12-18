@@ -1,0 +1,93 @@
+import { emptyModel, learn, predict, type NaiveBayesModel } from './naiveBayes';
+import { tokenize } from './tokenize';
+
+/** Para que a pessoa está escrevendo: muda o tipo de versículo e o tom que ajudam mais. */
+export type NoteIntent = 'sermao' | 'devocional' | 'oracao' | 'estudo' | 'louvor' | 'testemunho';
+
+/** Como cada tipo é explicado para a IA. */
+export const INTENT_GUIDANCE: Record<NoteIntent, string> = {
+  sermao: 'A pessoa está preparando uma pregação: prefira versículos fortes para pregar e fáceis de explicar à igreja.',
+  devocional: 'É uma reflexão pessoal: prefira versículos de consolo e direção para a vida dela.',
+  oracao: 'É um pedido de oração: prefira promessas de Deus e versículos para orar com fé.',
+  estudo: 'É um estudo bíblico: prefira versículos que expliquem o tema e mostrem o contexto.',
+  louvor: 'É para a ministração de louvor: prefira salmos e versículos de adoração.',
+  testemunho: 'É um testemunho do que Deus fez: prefira versículos de gratidão e da fidelidade de Deus.',
+};
+
+const EXAMPLES: Record<NoteIntent, string[]> = {
+  sermao: [
+    'esboço para pregar no culto de domingo',
+    'introdução, primeiro ponto, segundo ponto e conclusão',
+    'mensagem para a igreja sobre o filho pródigo',
+    'vou ministrar na santa ceia e preciso de um texto base',
+    'pregação no congresso de jovens com apelo no final',
+    'ilustração para abrir o sermão',
+    'preciso preparar a pregação de sábado',
+  ],
+  devocional: [
+    'hoje cedo li o salmo e Deus falou comigo',
+    'refletindo sobre o que aprendi no meu tempo a sós com Deus',
+    'diário espiritual de hoje',
+    'o que o Senhor está tratando no meu coração esta semana',
+    'meditação da manhã antes do trabalho',
+    'meu devocional de hoje',
+  ],
+  oracao: [
+    'pedidos de oração da semana',
+    'orar pela saúde da minha mãe e pelo emprego do meu irmão',
+    'clamor pela família e pelos filhos',
+    'lista de pessoas para interceder',
+    'Senhor, eu te peço que abra as portas',
+    'orem pela minha tia que vai ser operada',
+    'irmãos, peço oração pela minha casa',
+  ],
+  estudo: [
+    'estudo bíblico sobre a carta aos romanos capítulo por capítulo',
+    'contexto histórico de quem escreveu o livro',
+    'significado da palavra no original grego',
+    'escola bíblica dominical lição do trimestre',
+    'comparar as traduções e entender a doutrina',
+  ],
+  louvor: [
+    'repertório do louvor de domingo',
+    'ensaio do ministério de louvor com a banda',
+    'ministrar o hino antes da palavra',
+    'cântico para abrir o culto e momento de adoração',
+    'tom da música e quem vai cantar',
+  ],
+  testemunho: [
+    'quero contar o que Deus fez na minha vida',
+    'testemunho da cura que recebi',
+    'eu estava no fundo do poço e o Senhor me tirou',
+    'Deus abriu a porta do emprego que eu pedi',
+    'antes eu era assim, depois que conheci Jesus tudo mudou',
+  ],
+};
+
+/** Palavras comuns que, aqui, dizem muito sobre o tipo da anotação. */
+const INTENT_WORDS = new Set([
+  'pregacao', 'pregacoes', 'pregar', 'pregando', 'mensagem', 'culto', 'cultos', 'sermao', 'ministracao',
+  'estudo', 'estudos', 'estudar', 'estudando', 'licao', 'ensino', 'tema', 'topico', 'texto', 'leitura',
+  'capitulo', 'versiculo', 'palavra', 'senhor', 'deus', 'jesus',
+]);
+
+const features = (text: string) => tokenize(text, INTENT_WORDS);
+
+let cached: NaiveBayesModel | null = null;
+
+/** Modelo de tipos de anotação, treinado uma vez com as frases de exemplo. */
+export function intentModel(): NaiveBayesModel {
+  if (cached) return cached;
+  const model = emptyModel();
+  for (const [intent, sentences] of Object.entries(EXAMPLES)) {
+    for (const sentence of sentences) learn(model, features(sentence), intent);
+  }
+  cached = model;
+  return model;
+}
+
+/** Tipo mais provável da anotação, ou null quando não dá para ter certeza. */
+export function detectIntent(text: string, minProbability = 0.5): NoteIntent | null {
+  const [best] = predict(intentModel(), features(text));
+  return best && best.probability >= minProbability ? (best.label as NoteIntent) : null;
+}
