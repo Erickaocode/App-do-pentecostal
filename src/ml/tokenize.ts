@@ -4,12 +4,13 @@ import { vocabulary } from '../suggest/vocabulary';
 /**
  * Transforma um texto em "atributos" que o aprendizado de máquina entende: radicais das
  * palavras ("preocupado" → "preocup") e pares de palavras vizinhas ("sem_paz"), que pegam
- * expressões que uma palavra sozinha não mostra.
+ * expressões que uma palavra sozinha não mostra. `keep` traz palavras que, mesmo sendo
+ * comuns ("pregação", "culto"), importam para quem vai usar os atributos.
  */
-export function tokenize(text: string): string[] {
+export function tokenize(text: string, keep?: ReadonlySet<string>): string[] {
   const raw = normalize(text)
     .split(' ')
-    .filter((w) => w.length >= 3 && !isStopword(w) && !/^\d+$/.test(w));
+    .filter((w) => w.length >= 3 && (keep?.has(w) || !isStopword(w)) && !/^\d+$/.test(w));
   const words = raw.map(stem);
   const tokens = [...words];
   for (const w of words) if (w.length >= 6) tokens.push(`${w.slice(0, 5)}~`);
