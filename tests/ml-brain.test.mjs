@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { forgetLearning, loadFeedback, notePicked, noteShown, themeModel } from '../src/ml/brain.ts';
+import { confidentTheme, forgetLearning, loadFeedback, notePicked, noteShown, themeModel } from '../src/ml/brain.ts';
 import { guessThemes } from '../src/ml/themeModel.ts';
 
 const raw = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
@@ -48,6 +48,12 @@ describe('cérebro do app', () => {
     for (let i = 0; i < 4; i += 1) await notePicked(db, 'Ef:6:12', 'Proteção e batalha espiritual', text);
     const model = await themeModel(bible, db);
     assert.equal(guessThemes(model, text)[0]?.theme, 'Proteção e batalha espiritual');
+  });
+
+  test('tema com certeza só quando o modelo tem confiança', async () => {
+    const db = userDb();
+    assert.equal(await confidentTheme(bible, db, 'vou fazer um propósito de jejum sem comer'), 'Jejum');
+    assert.equal(await confidentTheme(bible, db, 'fui ao mercado'), undefined);
   });
 
   test('esquecer apaga tudo que foi aprendido', async () => {
