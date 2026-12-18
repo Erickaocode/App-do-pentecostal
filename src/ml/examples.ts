@@ -1,0 +1,59 @@
+/**
+ * Frases de exemplo, escritas do jeito que as pessoas escrevem nas anotações, para ensinar o
+ * classificador de temas. Os gatilhos de themes.ts pegam palavras exatas; estas frases
+ * ensinam o sentido ("não consigo desligar a cabeça" é ansiedade, sem a palavra ansiedade).
+ * A chave é o nome do tema em themes.ts.
+ */
+export const themeExamples: Record<string, string[]> = {
+  'Ansiedade e preocupação': [
+    'não consigo desligar a cabeça à noite pensando nas contas',
+    'fico pensando no que pode dar errado amanhã',
+    'meu coração acelera só de pensar na entrevista',
+    'tenho medo do que vai acontecer com o resultado do exame',
+  ],
+  Medo: [
+    'tenho pavor de ficar sozinho em casa de noite',
+    'sinto um frio na barriga e quero fugir',
+    'meu filho tem pesadelos e acorda assustado',
+  ],
+  'Tristeza e desânimo': [
+    'acordei sem vontade de levantar da cama',
+    'parece que nada mais tem graça',
+    'estou para baixo faz semanas e não sei explicar',
+  ],
+  'Luto e morte': [
+    'minha avó partiu para a glória ontem',
+    'perdi meu pai e a casa ficou vazia',
+    'o culto fúnebre do irmão foi hoje',
+  ],
+  Perdão: [
+    'não consigo esquecer o que ela me fez',
+    'preciso liberar quem me machucou',
+    'meu irmão me traiu e eu guardo isso no coração',
+  ],
+  'Culpa, pecado e arrependimento': [
+    'fiz uma coisa que desagradou a Deus e me sinto sujo',
+    'voltei a cair no mesmo erro de novo',
+    'quero confessar e começar de novo',
+  ],
+  Gratidão: [
+    'hoje só quero agradecer por tudo que Deus fez',
+    'consegui pagar a dívida, glória a Deus',
+    'reconheço o cuidado do Senhor em cada detalhe',
+  ],
+  Alegria: [
+    'meu coração está transbordando hoje',
+    'o culto foi uma festa, todo mundo sorrindo',
+    'que dia bom, estou leve e sorrindo à toa',
+  ],
+  'Fé e dúvida': [
+    'às vezes me pergunto se Deus está mesmo ouvindo',
+    'quero crer mesmo sem ver a resposta',
+    'como manter a confiança quando nada muda',
+  ],
+  Esperança: [
+    'ainda vai dar certo, eu sei que vai',
+    'espero um dia novo depois dessa fase',
+    'olho para frente esperando a promessa se cumprir',
+  ],
+};
