@@ -157,4 +157,54 @@ export const themeExamples: Record<string, string[]> = {
     'Ele nunca me deixou faltar nada',
     'o Senhor não mente, o que prometeu vai fazer',
   ],
+  'Perseguição e provação': [
+    'estão zombando de mim no trabalho porque sou crente',
+    'minha família não aceita minha fé',
+    'passando pelo vale, mas sei que vou sair',
+  ],
+  Juventude: [
+    'sou jovem e a turma da escola me chama para festas',
+    'culto de jovens no sábado sobre pureza',
+    'quero viver minha adolescência para Deus',
+  ],
+  'Generosidade e dízimo': [
+    'tenho dificuldade de devolver o dízimo quando o dinheiro aperta',
+    'quero ajudar uma família necessitada da igreja',
+    'semear com alegria e não por obrigação',
+  ],
+  Paz: [
+    'mesmo no meio do caos sinto uma calma que não explico',
+    'quero sossego no coração e na minha casa',
+    'a tempestade continua, mas por dentro estou tranquilo',
+  ],
+  'Volta de Jesus e arrebatamento': [
+    'os sinais do fim estão se cumprindo',
+    'precisamos estar preparados porque Ele vem buscar a igreja',
+    'a trombeta vai tocar a qualquer momento',
+  ],
+  'Santidade e consagração': [
+    'quero separar minha vida só para Deus',
+    'deixar o que não agrada ao Senhor, mesmo que ninguém veja',
+    'campanha de consagração de vinte e um dias',
+  ],
+  Jejum: [
+    'vou ficar sem comer até o meio-dia buscando direção',
+    'propósito de três dias a pão e água',
+    'jejuar com oração pela minha família',
+  ],
+  'Adoração e louvor': [
+    'quero ministrar o louvor com o coração e não só com a voz',
+    'ensaio do grupo de louvor no domingo',
+    'adorar mesmo quando a resposta não veio',
+  ],
+  'Graça e misericórdia': [
+    'eu não merecia, mas Deus me alcançou',
+    'favor imerecido que me levantou do chão',
+    'Ele teve compaixão de mim quando eu estava longe',
+  ],
+  'Cruz e ressurreição': [
+    'o túmulo vazio muda tudo',
+    'o sangue derramado no Calvário me lavou',
+    'mensagem de Páscoa sobre o terceiro dia',
+  ],
 };
