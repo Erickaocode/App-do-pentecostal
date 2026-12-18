@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { isSafeExternalUrl, isAppUrl, resolveStaticPath } = require('../desktop/security.js');
+const { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission } = require('../desktop/security.js');
 
 test('links externos: só web e e-mail', () => {
   assert.equal(isSafeExternalUrl('https://github.com/x'), true);
@@ -46,4 +46,13 @@ test('servidor local: arquivos só de dentro da pasta do app', () => {
   // Endereço malformado não derruba o servidor.
   assert.equal(resolveStaticPath(root, '/%E0%A4%A'), null);
   assert.equal(resolveStaticPath(root, '/a%00.js'), null);
+});
+
+test('permissões: só as do app e só para o app', () => {
+  assert.equal(isAllowedPermission('clipboard-sanitized-write', 'http://127.0.0.1:5000/', 5000), true);
+  assert.equal(isAllowedPermission('notifications', 'http://127.0.0.1:5000', 5000), true);
+  assert.equal(isAllowedPermission('media', 'http://127.0.0.1:5000/', 5000), false);
+  assert.equal(isAllowedPermission('geolocation', 'http://127.0.0.1:5000/', 5000), false);
+  assert.equal(isAllowedPermission('notifications', 'https://site-qualquer.com/', 5000), false);
+  assert.equal(isAllowedPermission('notifications', 'http://127.0.0.1:6000/', 5000), false);
 });
