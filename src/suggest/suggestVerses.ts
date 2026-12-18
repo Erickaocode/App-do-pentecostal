@@ -36,6 +36,8 @@ interface Topic {
   refs: Ref[];
   hits: number;
   firstAt: number;
+  /** Achado pelo aprendizado de máquina (pelo sentido), não por uma palavra-gatilho. */
+  guessed?: boolean;
 }
 
 /** Anotações longas falam de vários assuntos: até 5 grupos de temas e personagens. */
