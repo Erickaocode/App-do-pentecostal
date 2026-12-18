@@ -44,7 +44,7 @@ export async function aiSuggestVerses(
           .join('\n\n'),
       },
     ],
-    { json: true, temperature: 0.4, onAnswered }
+    { json: true, temperature: 0.4, onAnswered, cache: true }
   );
   const data = parseJsonLoose<AiAnswer>(answer);
   const items: SuggestionItem[] = [];
