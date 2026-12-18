@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '../db/userQueries';
+import { getCached, hashKey, setCached } from './cache';
 import { loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
 
 /**
@@ -133,9 +134,25 @@ export async function aiChat(
     temperature?: number;
     /** Avisa quem respondeu de fato: a nuvem ou o Ollama (inclusive o reserva). */
     onAnswered?: (via: 'cloud' | 'ollama') => void;
+    /** Repete a resposta guardada para o mesmo pedido (não chama `onAnswered` nem gasta cota). */
+    cache?: boolean;
   } = {}
 ): Promise<string> {
-  const { onAnswered, ...chatOptions } = options;
+  const { onAnswered, cache, ...chatOptions } = options;
+  const key = cache ? hashKey(JSON.stringify([engine.kind, chatOptions.json ?? false, messages])) : null;
+  const saved = key ? getCached(key) : null;
+  if (saved !== null) return saved;
+  const answer = await answerWith(engine, messages, chatOptions, onAnswered);
+  if (key && answer.trim()) setCached(key, answer);
+  return answer;
+}
+
+async function answerWith(
+  engine: AiEngine,
+  messages: ChatMessage[],
+  chatOptions: { json?: boolean; temperature?: number },
+  onAnswered?: (via: 'cloud' | 'ollama') => void
+): Promise<string> {
   if (engine.kind === 'ollama') {
     try {
       const answer = await ollamaChat(engine.config, messages, chatOptions);
