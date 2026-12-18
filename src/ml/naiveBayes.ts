@@ -31,6 +31,18 @@ export function emptyModel(): NaiveBayesModel {
   return { docs: bare(), counts: bare(), totals: bare(), vocab: bare() };
 }
 
+/** Cópia independente (sem protótipo), para ajustar sem mexer no original. */
+export function cloneModel(model: NaiveBayesModel): NaiveBayesModel {
+  const copy = emptyModel();
+  Object.assign(copy.docs, model.docs);
+  Object.assign(copy.totals, model.totals);
+  Object.assign(copy.vocab, model.vocab);
+  for (const label of Object.keys(model.counts)) {
+    copy.counts[label] = Object.assign(bare<number>(), model.counts[label]);
+  }
+  return copy;
+}
+
 /** Ensina um exemplo. `weight` > 1 conta o exemplo como se tivesse sido visto várias vezes. */
 export function learn(model: NaiveBayesModel, tokens: string[], label: string, weight = 1): void {
   if (tokens.length === 0 || weight <= 0) return;
