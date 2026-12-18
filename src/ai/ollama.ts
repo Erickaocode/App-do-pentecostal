@@ -123,8 +123,11 @@ export async function listOllamaModels(url: string): Promise<string[]> {
   const res = await request(`${normalizeOllamaUrl(url)}/api/tags`, 'GET', null, PING_TIMEOUT_MS);
   if (res.status !== 200) throw new OllamaError(`O Ollama respondeu com erro (${res.status}).`);
   try {
-    const parsed = JSON.parse(res.body) as { models?: { name: string }[] };
-    return (parsed.models ?? []).map((m) => m.name);
+    const parsed = JSON.parse(res.body) as { models?: unknown } | null;
+    // Só nomes em texto: um servidor estranho não injeta outra coisa na lista de modelos.
+    return (Array.isArray(parsed?.models) ? parsed.models : [])
+      .map((m) => asText((m as { name?: unknown } | null)?.name))
+      .filter(Boolean);
   } catch {
     throw new OllamaError('Esse endereço respondeu, mas não parece ser o Ollama.');
   }
