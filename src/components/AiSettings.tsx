@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { checkCloudHealth, cloudAvailable, type AiMode } from '../ai/engine';
 import type { OllamaConfig } from '../ai/ollama';
 import { EksMark } from './EksLogo';
+import { LearningSettings } from './LearningSettings';
 import { OllamaSettings } from './OllamaSettings';
 
 interface Props {
@@ -142,6 +143,8 @@ export function AiSettings({
         </View>
         <Text style={styles.modeText}>{MODE_TEXT[mode]}</Text>
       </View>
+
+      <LearningSettings active={active} />
 
       {mode === 'ollama' ? <OllamaSettings config={ollama} onChange={onOllamaChange} onTypingChange={onTypingChange} /> : null}
     </View>
