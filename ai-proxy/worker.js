@@ -216,13 +216,14 @@ async function uploadPdf(request, env, cors) {
   if (declared > MAX_PDF_BYTES) {
     return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
   }
-  const bytes = await request.arrayBuffer().catch(() => null);
-  if (!bytes || bytes.byteLength === 0) return reply(400, { error: 'Nenhum PDF recebido.' }, cors);
-  if (bytes.byteLength > MAX_PDF_BYTES) {
+  // Para de receber assim que passa de 50 MB, mesmo num envio sem Content-Length.
+  const bytes = await readLimited(request, MAX_PDF_BYTES).catch(() => new Uint8Array(0));
+  if (bytes === null) {
     return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
   }
+  if (bytes.byteLength === 0) return reply(400, { error: 'Nenhum PDF recebido.' }, cors);
   // Todo PDF começa com "%PDF".
-  const head = new Uint8Array(bytes, 0, 4);
+  const head = bytes.subarray(0, 4);
   if (String.fromCharCode(...head) !== '%PDF') {
     return reply(415, { error: 'Esse arquivo não é um PDF.' }, cors);
   }
