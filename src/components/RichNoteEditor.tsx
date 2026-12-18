@@ -462,6 +462,20 @@ export default function RichNoteEditor({
       event.preventDefault();
       document.execCommand('insertText', false, text);
     };
+    const onDrop = (event: DragEvent) => {
+      // Arrastar de um site traria o HTML dele (ex.: imagens que rastreiam): entra só o texto.
+      const text = event.dataTransfer?.getData('text/plain');
+      event.preventDefault();
+      if (!text) return;
+      const doc = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null };
+      const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
+      if (range && editor.contains(range.startContainer)) {
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      document.execCommand('insertText', false, text);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
       const sel = selectionInEditor();
@@ -503,6 +517,7 @@ export default function RichNoteEditor({
     editor.addEventListener('input', onInput);
     editor.addEventListener('click', onClick);
     editor.addEventListener('paste', onPaste);
+    editor.addEventListener('drop', onDrop);
     editor.addEventListener('keydown', onKeyDown);
     editor.addEventListener('focus', onFocus);
     editor.addEventListener('blur', onBlur);
@@ -512,6 +527,7 @@ export default function RichNoteEditor({
       editor.removeEventListener('input', onInput);
       editor.removeEventListener('click', onClick);
       editor.removeEventListener('paste', onPaste);
+      editor.removeEventListener('drop', onDrop);
       editor.removeEventListener('keydown', onKeyDown);
       editor.removeEventListener('focus', onFocus);
       editor.removeEventListener('blur', onBlur);
