@@ -5,6 +5,12 @@ import { countTokens } from './tokenize';
  * quantas vezes cada atributo aparece em cada rótulo. É pequeno, rápido e aprende aos
  * poucos (`learn` pode ser chamado a qualquer hora), por isso cabe dentro do celular.
  */
+/**
+ * Suavização: quanto um atributo nunca visto num rótulo ainda conta. Com 1 (Laplace) e um
+ * vocabulário grande, todas as chances ficam parecidas; 0,1 deixa o palpite mais firme.
+ */
+const ALPHA = 0.1;
+
 export interface NaiveBayesModel {
   /** Quantos exemplos cada rótulo já viu. */
   docs: Record<string, number>;
@@ -65,9 +71,9 @@ export function predict(model: NaiveBayesModel, tokens: string[]): Prediction[] 
   const scores = labels.map((label) => {
     const counts = model.counts[label] ?? {};
     const total = model.totals[label] ?? 0;
-    // Suavização de Laplace: atributo nunca visto no rótulo não zera a chance.
+    // Suavização: atributo nunca visto no rótulo não zera a chance.
     let score = Math.log(model.docs[label] / allDocs);
-    for (const token of known) score += Math.log(((counts[token] ?? 0) + 1) / (total + vocabSize));
+    for (const token of known) score += Math.log(((counts[token] ?? 0) + ALPHA) / (total + ALPHA * vocabSize));
     return { label, score };
   });
   // Softmax estável: subtrai o maior antes do exp para não estourar.
