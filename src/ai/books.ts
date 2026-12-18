@@ -6,6 +6,7 @@ import { getSetting, setSetting } from '../db/userQueries';
 import { escapeHtml } from '../utils/noteFormat';
 import { insightsPrompt, parseInsights, type BookInsights } from './bookInsights';
 import { AiError, cloudUrl } from './engine';
+import { asText } from './ollama';
 
 /**
  * Livros em PDF no EKS AI: a pessoa envia um livro (de esboços, teologia, devocional...)
@@ -61,7 +62,7 @@ function parseReply(status: number, body: string): { file?: string; expiresAt?: 
     data = JSON.parse(body);
   } catch {}
   if (status < 200 || status >= 300) {
-    throw new AiError(data?.error || `O EKS AI respondeu com erro (${status}).`);
+    throw new AiError(asText(data?.error) || `O EKS AI respondeu com erro (${status}).`);
   }
   return data ?? {};
 }
@@ -241,8 +242,9 @@ async function postAsk(
       | { content?: string; error?: string; expired?: boolean }
       | null;
     if (data?.expired) throw new BookExpiredError(data.error || 'O livro expirou. Envie o PDF de novo.');
-    if (!res.ok) throw new AiError(data?.error || `O EKS AI respondeu com erro (${res.status}).`);
-    return data?.content?.trim() ?? '';
+    if (!res.ok) throw new AiError(asText(data?.error) || `O EKS AI respondeu com erro (${res.status}).`);
+    // Resposta fora do formato (ex.: content numérico ou objeto) vira texto, sem quebrar.
+    return asText(data?.content);
   } catch (error) {
     if (error instanceof AiError) throw error;
     if ((error as Error)?.name === 'AbortError') {
