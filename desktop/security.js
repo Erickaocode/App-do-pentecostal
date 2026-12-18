@@ -61,7 +61,20 @@ function isAllowedHolyricsPath(pathname) {
   return /^\/api\/[A-Za-z]{1,64}$/.test(pathname);
 }
 
+/**
+ * Política de conteúdo das páginas do app. O build web usa scripts inline e eval, então
+ * script-src fica livre; o resto bloqueia o que o app nunca usa: plugins, <base> de fora,
+ * envio de formulários e o app dentro de moldura de outro site.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 module.exports = {
+  CONTENT_SECURITY_POLICY,
   isSafeExternalUrl,
   isAppUrl,
   resolveStaticPath,
