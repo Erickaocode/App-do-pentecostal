@@ -34,6 +34,10 @@ describe('formato das anotações', () => {
     assert.equal(toNoteHtml(html), html);
   });
 
+  test('entidade numérica fora do Unicode não quebra o texto puro', () => {
+    assert.equal(noteToPlainText('<div>a &#9999999; b &#x110000; &#65;</div>'), 'a &#9999999; b &#x110000; A');
+  });
+
   test('texto puro de uma anotação HTML (para busca e lista)', () => {
     const plain = noteToPlainText('<h2>Tema</h2><div>Deus &amp; fé&nbsp;sempre</div><ul><li>um</li><li>dois</li></ul>');
     assert.match(plain, /Tema/);
