@@ -100,8 +100,9 @@ export function OllamaSettings({ config, onChange, onTypingChange }: Props) {
       <View style={styles.steps}>
         <Text style={styles.step}>1. Instale em ollama.com e rode: ollama pull llama3.1</Text>
         <Text style={styles.step}>
-          2. Para usar no celular, deixe o Ollama aberto na rede: OLLAMA_HOST=0.0.0.0 e
-          OLLAMA_ORIGINS=*
+          2. Para usar no celular, deixe o Ollama aberto na rede: OLLAMA_HOST=0.0.0.0. No app
+          do iPhone, também: OLLAMA_ORIGINS=https://erickaocode.github.io (evite usar *: qualquer
+          site poderia usar o seu Ollama).
         </Text>
         <Text style={styles.step}>3. Digite abaixo o IP do computador (ex.: 192.168.0.10).</Text>
       </View>
