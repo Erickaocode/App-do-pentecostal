@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { countTokens, tokenize } from '../src/ml/tokenize.ts';
+import { themes } from '../src/suggest/themes.ts';
+import { themeExamples } from '../src/ml/examples.ts';
+import { guessThemes, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
@@ -85,5 +88,35 @@ describe('modelo guardado', () => {
     const raw = '{"docs":{"__proto__":1},"counts":{"__proto__":{"x":1}},"totals":{"__proto__":1},"vocab":{"x":true}}';
     parseModel(raw);
     assert.equal({}.x, undefined);
+  });
+});
+
+describe('modelo de temas', () => {
+  const model = trainThemeModel(themes, themeExamples);
+  const top = (text) => guessThemes(model, text)[0]?.theme;
+
+  test('toda frase de exemplo é de um tema que existe', () => {
+    const names = new Set(themes.map((t) => t.name));
+    assert.deepEqual(Object.keys(themeExamples).filter((k) => !names.has(k)), []);
+  });
+
+  test('todo tema tem frases de exemplo', () => {
+    assert.deepEqual(themes.filter((t) => !(themeExamples[t.name]?.length >= 3)).map((t) => t.name), []);
+  });
+
+  test('entende frases que não estão nos exemplos', () => {
+    assert.equal(top('perdi meu emprego e não sei como vou pagar o aluguel'), 'Trabalho, dinheiro e provisão');
+    assert.equal(top('quero voltar para a casa do Pai, fiquei longe muito tempo'), 'Restauração e volta para Deus');
+    assert.equal(top('minha cabeça não para de pensar nas dívidas do cartão'), 'Ansiedade e preocupação');
+  });
+
+  test('assunto fora da Bíblia não dá palpite', () => {
+    assert.deepEqual(guessThemes(model, 'computador novo'), []);
+  });
+
+  test('acerta a maioria dos próprios exemplos', () => {
+    const all = Object.entries(themeExamples).flatMap(([theme, list]) => list.map((s) => [theme, s]));
+    const hits = all.filter(([theme, s]) => top(s) === theme).length;
+    assert.ok(hits / all.length >= 0.8, `acertou ${hits} de ${all.length}`);
   });
 });
