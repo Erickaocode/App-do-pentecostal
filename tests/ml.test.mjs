@@ -137,6 +137,18 @@ describe('modelo de temas', () => {
     assert.deepEqual(guessThemes(model, 'computador novo'), []);
   });
 
+  test('generaliza: acerta frases fora do treino (validação cruzada)', () => {
+    const all = Object.entries(themeExamples).flatMap(([theme, list]) => list.map((s) => [theme, s]));
+    let hits = 0;
+    for (const [theme, sentence] of all) {
+      const examples = { ...themeExamples, [theme]: themeExamples[theme].filter((s) => s !== sentence) };
+      const guess = guessThemes(trainThemeModel(themes, examples), sentence, { minProbability: 0, minTokens: 1 });
+      if (guess.some((g) => g.theme === theme)) hits += 1;
+    }
+    // Piso de qualidade: entre os 3 primeiros palpites (hoje ~55%; o acaso daria 6%).
+    assert.ok(hits / all.length >= 0.5, `acertou ${hits} de ${all.length}`);
+  });
+
   test('acerta a maioria dos próprios exemplos', () => {
     const all = Object.entries(themeExamples).flatMap(([theme, list]) => list.map((s) => [theme, s]));
     const hits = all.filter(([theme, s]) => top(s) === theme).length;
