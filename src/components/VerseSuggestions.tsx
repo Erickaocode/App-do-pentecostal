@@ -5,6 +5,7 @@ import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
+import { themeModel } from '../ml/brain';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
@@ -102,7 +103,9 @@ export function VerseSuggestions({
     const current = ++request.current;
     setLoading(true);
     try {
-      const found = await suggestVerses(db, text, { exclude });
+      // Modelo de temas ajustado para a pessoa; se falhar, as sugestões seguem sem ele.
+      const model = await themeModel(db, userDb).catch(() => undefined);
+      const found = await suggestVerses(db, text, { exclude, model });
       // Uma busca antiga que termina depois não pode substituir a mais recente.
       if (current !== request.current) return;
       // Se preparar a IA falhar, ficam as sugestões feitas no aparelho.
