@@ -107,4 +107,54 @@ export const themeExamples: Record<string, string[]> = {
     'acordei de madrugada para buscar a Deus',
     'pedidos para a reunião de clamor de sexta',
   ],
+  'Espírito Santo, batismo e Pentecostes': [
+    'quero ser batizado com o Espírito e falar em línguas',
+    'o fogo caiu no culto de quinta e a igreja se derramou',
+    'como foi o dia de Pentecostes no cenáculo',
+  ],
+  'Dons espirituais e ministério': [
+    'Deus está me chamando para pregar e eu tenho receio',
+    'quero descobrir qual é o meu dom na igreja',
+    'recebi uma palavra de profecia sobre o ministério',
+  ],
+  'Salvação': [
+    'aceitei Jesus semana passada e quero entender o que mudou',
+    'como explicar o plano de salvação para meu vizinho',
+    'nascer de novo não é mudar de religião',
+  ],
+  'Tentação e vícios': [
+    'estou lutando para largar o cigarro',
+    'voltei para a pornografia e quero me libertar',
+    'o celular está tomando todo o meu tempo com Deus',
+  ],
+  Raiva: [
+    'perdi a cabeça e gritei com meus filhos',
+    'fico nervoso no trânsito e falo besteira',
+    'sinto o sangue ferver quando me contrariam',
+  ],
+  'Orgulho e humildade': [
+    'achei que era melhor que os outros irmãos',
+    'tenho dificuldade de pedir desculpas',
+    'quero servir sem precisar de reconhecimento',
+  ],
+  'Proteção e batalha espiritual': [
+    'sinto uma opressão em casa de noite',
+    'orar pela casa e ungir as portas',
+    'a guerra é espiritual e não contra pessoas',
+  ],
+  'Vitória e superação': [
+    'passei no concurso depois de três tentativas',
+    'o que era impossível Deus fez acontecer',
+    'saí daquela fase de cabeça erguida',
+  ],
+  'Evangelismo e missão': [
+    'vamos sair para evangelizar na praça no sábado',
+    'quero ganhar meus colegas de trabalho para Cristo',
+    'oferta para os missionários no campo',
+  ],
+  'Fidelidade de Deus e promessas': [
+    'Deus cumpriu o que falou comigo há anos',
+    'Ele nunca me deixou faltar nada',
+    'o Senhor não mente, o que prometeu vai fazer',
+  ],
 };
