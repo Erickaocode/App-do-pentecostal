@@ -11,7 +11,7 @@ import {
   type FeedbackState,
 } from './feedback';
 import type { NaiveBayesModel } from './naiveBayes';
-import { personalize, trainThemeModel } from './themeModel';
+import { guessThemes, personalize, trainThemeModel } from './themeModel';
 import { tokenize } from './tokenize';
 
 /**
@@ -75,6 +75,19 @@ export async function themeModel(bibleDb: SQLiteDatabase, userDb: SQLiteDatabase
   const model = personalize(base, feedback.examples);
   personalCache.set(feedback, { examples: feedback.examples.length, model });
   return model;
+}
+
+/**
+ * Tema do texto só quando o modelo tem bastante certeza (60%+). Serve para aprender com
+ * versículos que não vieram de um grupo de tema (ex.: os do EKS AI) sem ensinar errado.
+ */
+export async function confidentTheme(
+  bibleDb: SQLiteDatabase,
+  userDb: SQLiteDatabase,
+  text: string
+): Promise<string | undefined> {
+  const model = await themeModel(bibleDb, userDb);
+  return guessThemes(model, text, { max: 1, minProbability: 0.6 })[0]?.theme;
 }
 
 /** As sugestões apareceram na tela. */
