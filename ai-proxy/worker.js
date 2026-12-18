@@ -36,6 +36,48 @@ function corsHeaders(origin) {
   };
 }
 
+/** Pedidos de texto (/chat e /pdf/ask) nunca passam disso. */
+const MAX_JSON_BYTES = 64 * 1024;
+
+/**
+ * Lê o corpo até `maxBytes` e para de receber assim que passa (mesmo sem Content-Length,
+ * num envio em pedaços). Devolve null quando o corpo é grande demais.
+ */
+async function readLimited(request, maxBytes) {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/** JSON do corpo com limite de tamanho: undefined = grande demais; null = não é JSON. */
+async function readJson(request) {
+  const bytes = await readLimited(request, MAX_JSON_BYTES).catch(() => new Uint8Array(0));
+  if (bytes === null) return undefined;
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
 function reply(status, body, cors) {
   const { allowed: _ignored, ...headers } = cors;
   return new Response(status === 204 ? null : JSON.stringify(body), {
