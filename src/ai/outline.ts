@@ -224,7 +224,8 @@ async function aiOutline(
   req: OutlineRequest
 ): Promise<SermonOutline> {
   // Versículos do modo básico entram como dica: ajudam modelos pequenos a acertar referências.
-  const hints = (await suggestVerses(db, req.title).catch(() => []))
+  const model = await baseModel(db).catch(() => undefined);
+  const hints = (await suggestVerses(db, req.title, { model }).catch(() => []))
     .flatMap((g) => g.items.map((i) => i.verse))
     .slice(0, 8);
 
