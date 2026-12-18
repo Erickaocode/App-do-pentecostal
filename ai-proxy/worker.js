@@ -127,6 +127,8 @@ export default {
     const messages = Array.isArray(input?.messages)
       ? input.messages
           .filter((m) => m && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string')
+          // O app manda no máximo uma instrução de sistema, sempre a primeira: outras são abuso.
+          .filter((m, i) => m.role !== 'system' || i === 0)
           .slice(0, 8)
       : [];
     const size = messages.reduce((n, m) => n + m.content.length, 0);
