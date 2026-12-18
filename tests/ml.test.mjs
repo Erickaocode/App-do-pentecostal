@@ -6,6 +6,7 @@ import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
+import { rankGroups, rankItems, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
@@ -211,5 +212,31 @@ describe('modelo da pessoa', () => {
   test('tema que não existe mais é ignorado', () => {
     const mine = personalize(base, [{ tokens: ['abc'], theme: 'Tema antigo' }]);
     assert.equal(mine.docs['Tema antigo'], undefined);
+  });
+});
+
+describe('ordem pelo gosto da pessoa', () => {
+  const v = (book, chapter, verse) => ({ verse: { book_abbrev: book, chapter, verse } });
+
+  test('chave do versículo', () => {
+    assert.equal(verseKey({ book_abbrev: 'Fp', chapter: 4, verse: 6 }), 'Fp:4:6');
+  });
+
+  test('sem histórico mantém a ordem', () => {
+    const items = [v('Sl', 23, 1), v('Fp', 4, 6), v('Jo', 3, 16)];
+    assert.deepEqual(rankItems(items, emptyFeedback()), items);
+  });
+
+  test('o que a pessoa insere sobe', () => {
+    const state = emptyFeedback();
+    recordShown(state, ['Sl:23:1', 'Fp:4:6']);
+    recordPicked(state, 'Fp:4:6');
+    const ranked = rankItems([v('Sl', 23, 1), v('Fp', 4, 6)], state);
+    assert.equal(verseKey(ranked[0].verse), 'Fp:4:6');
+  });
+
+  test('grupos continuam na mesma ordem', () => {
+    const groups = [{ key: 'a', items: [v('Sl', 23, 1)] }, { key: 'b', items: [v('Fp', 4, 6)] }];
+    assert.deepEqual(rankGroups(groups, emptyFeedback()).map((g) => g.key), ['a', 'b']);
   });
 });
