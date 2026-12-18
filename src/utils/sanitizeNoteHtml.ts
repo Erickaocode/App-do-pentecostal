@@ -25,9 +25,10 @@ const ALLOWED_ATTRS = new Set(['style', 'class', 'color', 'colspan', 'rowspan'])
 /**
  * CSS que poderia buscar algo de fora ou rodar código em navegadores antigos.
  * A barra invertida também sai: com ela dá para escrever "u\72l(" e enganar o filtro.
+ * Posição fixa ou absoluta também: daria para cobrir a tela e imitar botões do app.
  */
 const UNSAFE_STYLE =
-  /url\s*\(|image-set\s*\(|image\s*\(|cross-fade\s*\(|src\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\/i;
+  /url\s*\(|image-set\s*\(|image\s*\(|cross-fade\s*\(|src\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\|position\s*:\s*(fixed|absolute|sticky)/i;
 
 export function isUnsafeStyle(style: string): boolean {
   return UNSAFE_STYLE.test(style);
