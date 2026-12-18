@@ -5,6 +5,7 @@ import { countTokens, tokenize } from '../src/ml/tokenize.ts';
 import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, trainThemeModel } from '../src/ml/themeModel.ts';
+import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, preference, recordPicked, recordShown } from '../src/ml/feedback.ts';
 import { emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
@@ -118,5 +119,41 @@ describe('modelo de temas', () => {
     const all = Object.entries(themeExamples).flatMap(([theme, list]) => list.map((s) => [theme, s]));
     const hits = all.filter(([theme, s]) => top(s) === theme).length;
     assert.ok(hits / all.length >= 0.8, `acertou ${hits} de ${all.length}`);
+  });
+});
+
+describe('retorno da pessoa', () => {
+  test('sem histórico, todos empatam', () => {
+    assert.equal(preference(undefined), preference({ shown: 0, picked: 0 }));
+  });
+
+  test('inserido sobe, ignorado desce', () => {
+    const state = emptyFeedback();
+    recordShown(state, ['Fp:4:6', 'Sl:23:1']);
+    recordShown(state, ['Fp:4:6', 'Sl:23:1']);
+    recordPicked(state, 'Fp:4:6');
+    assert.ok(preference(state.verses['Fp:4:6']) > preference(undefined));
+    assert.ok(preference(state.verses['Sl:23:1']) < preference(undefined));
+  });
+
+  test('o mesmo versículo repetido conta uma vez por vez', () => {
+    const state = emptyFeedback();
+    recordShown(state, ['Jo:3:16', 'Jo:3:16']);
+    assert.equal(state.verses['Jo:3:16'].shown, 1);
+  });
+
+  test('guarda o exemplo só com tema e atributos', () => {
+    const state = emptyFeedback();
+    recordPicked(state, 'Fp:4:6', 'Medo', ['medo']);
+    recordPicked(state, 'Fp:4:6', undefined, ['medo']);
+    assert.deepEqual(state.examples, [{ tokens: ['medo'], theme: 'Medo' }]);
+  });
+
+  test('registro não cresce sem fim', () => {
+    const state = emptyFeedback();
+    for (let i = 0; i < MAX_VERSES + 50; i += 1) recordShown(state, [`v${i}`]);
+    for (let i = 0; i < MAX_EXAMPLES + 50; i += 1) recordPicked(state, 'x', 'Medo', ['medo']);
+    assert.ok(Object.keys(state.verses).length <= MAX_VERSES);
+    assert.equal(state.examples.length, MAX_EXAMPLES);
   });
 });
