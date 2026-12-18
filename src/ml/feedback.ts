@@ -80,3 +80,45 @@ export function preference(stats: VerseStats | undefined): number {
   const shown = Math.max(stats?.shown ?? 0, picked);
   return (picked + 1) / (shown + 10);
 }
+
+function validStats(value: unknown): value is VerseStats {
+  const v = value as VerseStats;
+  return (
+    typeof v === 'object' && v !== null &&
+    Number.isInteger(v.shown) && v.shown >= 0 &&
+    Number.isInteger(v.picked) && v.picked >= 0
+  );
+}
+
+function statsMap(value: unknown): Record<string, VerseStats> {
+  const map: Record<string, VerseStats> = Object.create(null);
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return map;
+  for (const [key, stats] of Object.entries(value)) {
+    if (validStats(stats)) map[key] = { shown: stats.shown, picked: stats.picked };
+  }
+  return map;
+}
+
+/** Lê o registro guardado; partes estragadas são descartadas, sem derrubar o resto. */
+export function parseFeedback(raw: string | null): FeedbackState {
+  if (!raw) return emptyFeedback();
+  try {
+    const data = JSON.parse(raw) as Partial<FeedbackState>;
+    const examples = (Array.isArray(data.examples) ? data.examples : [])
+      .filter(
+        (e): e is LearnedExample =>
+          typeof e?.theme === 'string' &&
+          Array.isArray(e.tokens) &&
+          e.tokens.every((t: unknown) => typeof t === 'string')
+      )
+      .slice(-MAX_EXAMPLES)
+      .map((e) => ({ tokens: e.tokens.slice(0, MAX_TOKENS_PER_EXAMPLE), theme: e.theme }));
+    return { verses: statsMap(data.verses), themes: statsMap(data.themes), examples };
+  } catch {
+    return emptyFeedback();
+  }
+}
+
+export function serializeFeedback(state: FeedbackState): string {
+  return JSON.stringify(state);
+}
