@@ -218,6 +218,13 @@ describe('/pdf/ask e /pdf/delete', () => {
     assert.equal((await call('/pdf/ask', { body: ask() })).status, 429);
   });
 
+  test('instruções longas demais são cortadas antes do Google', async () => {
+    const calls = mockUpstream([{ status: 200, body: { candidates: [{ content: { parts: [{ text: 'ok' }] } }] } }]);
+    await call('/pdf/ask', { body: { file: 'files/abc123', prompt: 'Resuma', system: 's'.repeat(9000) } });
+    const sent = JSON.parse(calls[0].init.body);
+    assert.equal(sent.systemInstruction.parts[0].text.length, 4000);
+  });
+
   test('resposta boa traz o texto', async () => {
     mockUpstream([{ status: 200, body: { candidates: [{ content: { parts: [{ text: 'Resumo.' }] } }] } }]);
     const res = await call('/pdf/ask', { body: ask() });
