@@ -55,7 +55,8 @@ export function noteToPlainText(content: string): string {
     .replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (match, code: string) => {
       if (code[0] === '#') {
         const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return Number.isFinite(n) ? String.fromCodePoint(n) : match;
+        // Fora do Unicode (ex.: &#9999999;) o fromCodePoint quebraria a lista e a busca.
+        return Number.isFinite(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match;
       }
       return ENTITIES[code.toLowerCase()] ?? match;
     })
