@@ -177,6 +177,12 @@ describe('estilo das anotações', () => {
     assert.equal(isUnsafeStyle('font-family: "Times New Roman"; font-size: 18px'), false);
   });
 
+  test('posição fixa ou absoluta não passa (cobriria a tela)', () => {
+    assert.equal(isUnsafeStyle('position: fixed; inset: 0; z-index: 99'), true);
+    assert.equal(isUnsafeStyle('POSITION:absolute'), true);
+    assert.equal(isUnsafeStyle('position: relative'), false);
+  });
+
   test('imagens de fora não passam, nem disfarçadas', () => {
     assert.equal(isUnsafeStyle('background: url(https://x.com/a.png)'), true);
     assert.equal(isUnsafeStyle('background: u\\72l(https://x.com/a.png)'), true);
