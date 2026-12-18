@@ -47,6 +47,12 @@ describe('Naive Bayes', () => {
     assert.deepEqual(predict(emptyModel(), tokenize('medo')), []);
   });
 
+  test('palavras como "constructor" não quebram as contas', () => {
+    const [first] = predict(trained(), ['constructor', 'tostring', ...tokenize('medo')]);
+    assert.equal(first.label, 'medo');
+    assert.ok(Number.isFinite(first.probability));
+  });
+
   test('aprende aos poucos', () => {
     const model = trained();
     learn(model, tokenize('ansiedade nervoso'), 'ansiedade', 3);
