@@ -48,4 +48,24 @@ function isAllowedPermission(permission, requestingUrl, port) {
   return ALLOWED_PERMISSIONS.has(permission) && isAppUrl(requestingUrl, port);
 }
 
-module.exports = { isSafeExternalUrl, isAppUrl, resolveStaticPath, isAllowedPermission };
+// Pontes para a rede local: só os caminhos que o app usa. Mesmo que a janela fosse
+// invadida, ela não alcança outras rotas (ex.: /api/delete do Ollama apaga modelos).
+const OLLAMA_PATHS = new Set(['/api/chat', '/api/tags']);
+
+function isAllowedOllamaPath(pathname) {
+  return OLLAMA_PATHS.has(pathname);
+}
+
+/** Holyrics: /api/{Ação}, com a ação só em letras (ex.: /api/GetCurrentPresentation). */
+function isAllowedHolyricsPath(pathname) {
+  return /^\/api\/[A-Za-z]{1,64}$/.test(pathname);
+}
+
+module.exports = {
+  isSafeExternalUrl,
+  isAppUrl,
+  resolveStaticPath,
+  isAllowedPermission,
+  isAllowedOllamaPath,
+  isAllowedHolyricsPath,
+};
