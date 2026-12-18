@@ -22,15 +22,20 @@ export interface Prediction {
   probability: number;
 }
 
+/** Mapa sem protótipo: palavras como "constructor" ou "toString" são só palavras. */
+function bare<T>(): Record<string, T> {
+  return Object.create(null) as Record<string, T>;
+}
+
 export function emptyModel(): NaiveBayesModel {
-  return { docs: {}, counts: {}, totals: {}, vocab: {} };
+  return { docs: bare(), counts: bare(), totals: bare(), vocab: bare() };
 }
 
 /** Ensina um exemplo. `weight` > 1 conta o exemplo como se tivesse sido visto várias vezes. */
 export function learn(model: NaiveBayesModel, tokens: string[], label: string, weight = 1): void {
   if (tokens.length === 0 || weight <= 0) return;
   model.docs[label] = (model.docs[label] ?? 0) + weight;
-  const counts = (model.counts[label] ??= {});
+  const counts = (model.counts[label] ??= bare<number>());
   for (const [token, n] of countTokens(tokens)) {
     counts[token] = (counts[token] ?? 0) + n * weight;
     model.totals[label] = (model.totals[label] ?? 0) + n * weight;
