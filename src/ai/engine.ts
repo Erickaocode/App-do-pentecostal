@@ -100,7 +100,26 @@ export function engineLabel(engine: AiEngine): string {
   return engine.kind === 'cloud' ? 'EKS AI' : `EKS AI via Ollama (${engine.config.model})`;
 }
 
+/** Falhas passageiras (ponte sobrecarregada ou rede caindo) merecem mais uma tentativa. */
+const RETRY_STATUS = new Set([502, 503, 504]);
+const RETRY_DELAY_MS = 1200;
+
+class RetriableError extends AiError {}
+
 async function cloudChat(
+  messages: ChatMessage[],
+  options: { json?: boolean; temperature?: number }
+): Promise<string> {
+  try {
+    return await cloudChatOnce(messages, options);
+  } catch (error) {
+    if (!(error instanceof RetriableError)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    return cloudChatOnce(messages, options);
+  }
+}
+
+async function cloudChatOnce(
   messages: ChatMessage[],
   options: { json?: boolean; temperature?: number }
 ): Promise<string> {
@@ -114,12 +133,15 @@ async function cloudChat(
       signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as { content?: string; error?: string } | null;
-    if (!res.ok) throw new AiError(data?.error || `O EKS AI respondeu com erro (${res.status}).`);
+    if (!res.ok) {
+      const message = data?.error || `O EKS AI respondeu com erro (${res.status}).`;
+      throw RETRY_STATUS.has(res.status) ? new RetriableError(message) : new AiError(message);
+    }
     return data?.content ?? '';
   } catch (error) {
     if (error instanceof AiError) throw error;
     if ((error as Error)?.name === 'AbortError') throw new AiError('O EKS AI demorou demais para responder.');
-    throw new AiError('Sem conexão com o EKS AI. Confira a internet.');
+    throw new RetriableError('Sem conexão com o EKS AI. Confira a internet.');
   } finally {
     clearTimeout(timer);
   }
