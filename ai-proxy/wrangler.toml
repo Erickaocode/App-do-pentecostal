@@ -24,3 +24,9 @@ REQUIRE_APP_KEY = "false"
 name = "LIMITER"
 namespace_id = "1001"
 simple = { limit = 8, period = 60 }
+
+# Envio de livros em PDF (até 50 MB cada): no máximo 2 por minuto por aparelho (IP).
+[[ratelimits]]
+name = "PDF_LIMITER"
+namespace_id = "1002"
+simple = { limit = 2, period = 60 }
