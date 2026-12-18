@@ -4,9 +4,9 @@ import { describe, test } from 'node:test';
 import { countTokens, tokenize } from '../src/ml/tokenize.ts';
 import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
-import { guessThemes, trainThemeModel } from '../src/ml/themeModel.ts';
+import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
-import { emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
+import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
   test('tira acentos, palavras vazias e números', () => {
@@ -55,6 +55,14 @@ describe('Naive Bayes', () => {
     const [first] = predict(trained(), ['constructor', 'tostring', ...tokenize('medo')]);
     assert.equal(first.label, 'medo');
     assert.ok(Number.isFinite(first.probability));
+  });
+
+  test('cópia não mexe no original', () => {
+    const model = trained();
+    const copy = cloneModel(model);
+    learn(copy, tokenize('nervoso'), 'medo');
+    assert.equal(model.vocab.nervoso, undefined);
+    assert.equal(Object.getPrototypeOf(copy.counts.medo), null);
   });
 
   test('aprende aos poucos', () => {
@@ -181,5 +189,27 @@ describe('registro guardado', () => {
     const back = parseFeedback(raw);
     assert.deepEqual(Object.keys(back.verses), ['a']);
     assert.equal(back.examples.length, 1);
+  });
+});
+
+describe('modelo da pessoa', () => {
+  const base = trainThemeModel(themes, themeExamples);
+
+  test('aprende o jeito de escrever da pessoa', () => {
+    const text = 'a luta no trabalho com o supervisor';
+    const examples = Array.from({ length: 4 }, () => ({ tokens: tokenize(text), theme: 'Proteção e batalha espiritual' }));
+    const mine = personalize(base, examples);
+    assert.equal(guessThemes(mine, text)[0]?.theme, 'Proteção e batalha espiritual');
+  });
+
+  test('não mexe no modelo base', () => {
+    const before = base.docs['Medo'];
+    personalize(base, [{ tokens: ['medo'], theme: 'Medo' }]);
+    assert.equal(base.docs['Medo'], before);
+  });
+
+  test('tema que não existe mais é ignorado', () => {
+    const mine = personalize(base, [{ tokens: ['abc'], theme: 'Tema antigo' }]);
+    assert.equal(mine.docs['Tema antigo'], undefined);
   });
 });
