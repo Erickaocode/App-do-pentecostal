@@ -22,7 +22,9 @@ export async function aiSuggestVerses(
   /** Perfil do quiz: para o recém-convertido, versículos das bases da fé (opcional). */
   profile = '',
   /** Avisa quem respondeu: a nuvem ou o Ollama (opcional). */
-  onAnswered?: (via: 'cloud' | 'ollama') => void
+  onAnswered?: (via: 'cloud' | 'ollama') => void,
+  /** Temas que o aprendizado de máquina do aparelho viu no texto (dica, opcional). */
+  themeHints: string[] = []
 ): Promise<SuggestionItem[]> {
   const answer = await aiChat(
     engine,
@@ -33,6 +35,9 @@ export async function aiSuggestVerses(
         content: [
           `Anotação:\n${text.slice(0, 3000)}`,
           profile ? `Escolha e explique pensando nesta pessoa:\n${profile}` : '',
+          themeHints.length > 0
+            ? `Temas que parecem estar no texto (confira, não são certeza): ${themeHints.join('; ')}.`
+            : '',
           'Indique até 6 versículos.',
         ]
           .filter(Boolean)
