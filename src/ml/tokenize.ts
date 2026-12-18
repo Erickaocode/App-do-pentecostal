@@ -1,4 +1,5 @@
 import { isStopword, normalize, stem } from '../suggest/text';
+import { vocabulary } from '../suggest/vocabulary';
 
 /**
  * Transforma um texto em "atributos" que o aprendizado de máquina entende: radicais das
@@ -6,12 +7,17 @@ import { isStopword, normalize, stem } from '../suggest/text';
  * expressões que uma palavra sozinha não mostra.
  */
 export function tokenize(text: string): string[] {
-  const words = normalize(text)
+  const raw = normalize(text)
     .split(' ')
-    .filter((w) => w.length >= 3 && !isStopword(w) && !/^\d+$/.test(w))
-    .map(stem);
+    .filter((w) => w.length >= 3 && !isStopword(w) && !/^\d+$/.test(w));
+  const words = raw.map(stem);
   const tokens = [...words];
   for (const w of words) if (w.length >= 6) tokens.push(`${w.slice(0, 5)}~`);
+  for (const w of raw) {
+    for (const [prefix, biblical] of Object.entries(vocabulary)) {
+      if (w.startsWith(prefix)) biblical.forEach((b) => tokens.push(stem(b)));
+    }
+  }
   for (let i = 0; i + 1 < words.length; i += 1) tokens.push(`${words[i]}_${words[i + 1]}`);
   return tokens;
 }
