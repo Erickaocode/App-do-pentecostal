@@ -8,6 +8,7 @@ import { escapeHtml, isHtml, noteToPlainText, plainToHtml, toNoteHtml } from '..
 import { findReferences } from '../src/suggest/references.ts';
 import { addDaysToKey, computeStreak, dayNumber } from '../src/utils/dates.ts';
 import { insightsHtmlParts, insightsPrompt, parseInsights } from '../src/ai/bookInsights.ts';
+import { isUnsafeStyle } from '../src/utils/sanitizeNoteHtml.ts';
 
 // Livros de verdade, do mesmo banco que vai no app.
 const bible = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
@@ -163,5 +164,19 @@ describe('observações do livro', () => {
     const parts = insightsHtmlParts({ about: 'X', covered: false, points: ['A'] });
     assert.equal(parts.point(0), '');
     assert.match(parts.about, /não trata desse tema/);
+  });
+});
+
+describe('estilo das anotações', () => {
+  test('cores e fontes do editor passam', () => {
+    assert.equal(isUnsafeStyle('color: rgb(200, 0, 0); background-color: #fde68a'), false);
+    assert.equal(isUnsafeStyle('font-family: "Times New Roman"; font-size: 18px'), false);
+  });
+
+  test('imagens de fora não passam, nem disfarçadas', () => {
+    assert.equal(isUnsafeStyle('background: url(https://x.com/a.png)'), true);
+    assert.equal(isUnsafeStyle('background: u\\72l(https://x.com/a.png)'), true);
+    assert.equal(isUnsafeStyle('background-image: image-set("https://x.com/a.png" 1x)'), true);
+    assert.equal(isUnsafeStyle('background-image: -webkit-image-set("a.png" 1x)'), true);
   });
 });
