@@ -186,7 +186,11 @@ function refKey(book: string, chapter: number, verse: number): string {
 export async function suggestVerses(
   db: SQLiteDatabase,
   text: string,
-  options: { exclude?: { bookAbbrev: string; chapter: number; verse: number } } = {}
+  options: {
+    exclude?: { bookAbbrev: string; chapter: number; verse: number };
+    /** Modelo de temas (aprendizado de máquina): acha assuntos pelo sentido do texto. */
+    model?: NaiveBayesModel;
+  } = {}
 ): Promise<SuggestionGroup[]> {
   const ownText = normalize(text);
   if (!ownText) return [];
@@ -240,7 +244,9 @@ export async function suggestVerses(
   // 1. Temas e personagens. O texto dos versículos citados também conta aqui
   //    (citar Salmos 23:4 já fala de medo), mas o que a pessoa escreveu vem primeiro.
   const topicText = ` ${normalize([text, ...citedVerses.map((v) => v.text)].join(' '))} `;
-  const topics = findTopics(topicText).slice(0, MAX_TOPIC_GROUPS);
+  const found = findTopics(topicText);
+  if (options.model) found.push(...guessedTopics(options.model, text, new Set(found.map((t) => t.key))));
+  const topics = found.slice(0, MAX_TOPIC_GROUPS);
   const perTopic = topics.length <= 2 ? 3 : 2;
   const topicVerses = await getVersesByRefs(db, topics.flatMap((t) => t.refs));
   const verseByRef = new Map(topicVerses.map((v) => [refKey(v.book_abbrev, v.chapter, v.verse), v]));
@@ -251,7 +257,8 @@ export async function suggestVerses(
       const row = verseByRef.get(key);
       if (!row || used.has(key)) continue;
       used.add(key);
-      items.push({ verse: row });
+      // O primeiro versículo de um tema achado pelo sentido explica de onde ele veio.
+      items.push(topic.guessed && items.length === 0 ? { verse: row, detail: 'Pelo sentido do seu texto' } : { verse: row });
       if (items.length >= perTopic) break;
     }
     if (items.length > 0) {
