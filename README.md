@@ -97,6 +97,7 @@ Detalhes técnicos e como medir a qualidade em [docs/ml.md](docs/ml.md).
 - ❌ Não exibe anúncios
 - ❌ Não usa ferramentas de análise ou rastreamento
 - ✅ Favoritos, grifos e anotações ficam **apenas no seu aparelho**
+- ✅ O que o app aprende com você também fica só no aparelho (temas e palavras soltas, nunca o texto inteiro) e pode ser apagado no painel do EKS AI
 - ✅ A conexão com o Holyrics é opcional e acontece só pela rede local da igreja
 - ⚠️ O EKS AI na nuvem é opcional e pede o seu aceite antes do primeiro uso. Só quando você toca para sugerir versículos ou gerar um esboço, o título e o texto da anotação aberta são enviados ao Google Gemini. A ponte não grava o texto.
 
