@@ -81,6 +81,16 @@ Com **"Escrever no meu estilo"** ligado, o EKS AI lê trechos de até 3 anotaç�
 > [!NOTE]
 > Os textos dos versículos sempre vêm da Bíblia do app, nunca da IA. Referências que não existem ficam de fora.
 
+**Aprendizado de máquina no aparelho** (sem internet):
+
+- Entende o assunto **pelo sentido** do texto, mesmo sem a palavra exata ("não consigo desligar a cabeça" → ansiedade)
+- **Aprende com você**: os versículos que você insere ensinam o app, e as sugestões passam a seguir o seu jeito
+- Reconhece o **tipo da anotação** (pregação, devocional, pedido de oração, estudo, louvor, testemunho)
+- **Você já escreveu sobre isso**: mostra anotações antigas sobre o mesmo assunto
+- **Seus assuntos**: na tela inicial, os temas que mais aparecem nas suas anotações
+
+Detalhes técnicos e como medir a qualidade em [docs/ml.md](docs/ml.md).
+
 ## 🔒 Privacidade
 
 - ❌ Não pede cadastro nem login
