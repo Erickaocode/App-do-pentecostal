@@ -91,15 +91,24 @@ const features = (text: string) => tokenize(text, INTENT_WORDS);
 
 let cached: NaiveBayesModel | null = null;
 
-/** Modelo de tipos de anotação, treinado uma vez com as frases de exemplo. */
-export function intentModel(): NaiveBayesModel {
-  if (cached) return cached;
+/** Treina um modelo de tipos com as frases dadas (os testes treinam sem uma delas). */
+export function trainIntentModel(examples: Record<string, string[]>): NaiveBayesModel {
   const model = emptyModel();
-  for (const [intent, sentences] of Object.entries(INTENT_EXAMPLES)) {
+  for (const [intent, sentences] of Object.entries(examples)) {
     for (const sentence of sentences) learn(model, features(sentence), intent);
   }
-  cached = model;
   return model;
+}
+
+/** Modelo de tipos de anotação, treinado uma vez com as frases de exemplo. */
+export function intentModel(): NaiveBayesModel {
+  cached ??= trainIntentModel(INTENT_EXAMPLES);
+  return cached;
+}
+
+/** Tipo mais provável segundo um modelo qualquer (sem limite de certeza). */
+export function predictIntent(model: NaiveBayesModel, text: string): NoteIntent | null {
+  return (predict(model, features(text))[0]?.label as NoteIntent | undefined) ?? null;
 }
 
 /** Tipo mais provável da anotação, ou null quando não dá para ter certeza. */
