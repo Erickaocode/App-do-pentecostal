@@ -6,6 +6,7 @@ import { themes } from '../src/suggest/themes.ts';
 import { themeExamples } from '../src/ml/examples.ts';
 import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.ts';
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
+import { topicsOfNotes } from '../src/ml/insights.ts';
 import { buildIndex, findSimilar } from '../src/ml/similar.ts';
 import { detectIntent } from '../src/ml/intent.ts';
 import { rankGroups, rankItems, verseKey } from '../src/ml/rank.ts';
@@ -311,5 +312,29 @@ describe('anotações parecidas', () => {
   test('assunto sem relação não traz nada', () => {
     assert.deepEqual(findSimilar(index, 'computador quebrado'), []);
     assert.deepEqual(findSimilar(buildIndex([]), 'Davi'), []);
+  });
+});
+
+describe('seus assuntos', () => {
+  const model = trainThemeModel(themes, themeExamples);
+
+  test('conta o assunto principal de cada anotação', () => {
+    const topics = topicsOfNotes(model, [
+      'vou fazer um propósito de jejum sem comer',
+      'jejum de três dias buscando a Deus',
+      'fui demitido e as contas estão chegando',
+      'fui ao mercado',
+    ]);
+    assert.deepEqual(topics[0], { theme: 'Jejum', count: 2 });
+    assert.equal(topics.reduce((n, t) => n + t.count, 0), 3);
+  });
+
+  test('sem anotações, sem assuntos', () => {
+    assert.deepEqual(topicsOfNotes(model, []), []);
+  });
+
+  test('respeita o máximo pedido', () => {
+    const texts = ['jejum sem comer', 'fui demitido do emprego', 'medo e pavor do escuro'];
+    assert.ok(topicsOfNotes(model, texts, 2).length <= 2);
   });
 });
