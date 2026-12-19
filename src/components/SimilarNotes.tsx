@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { listNotes } from '../db/userQueries';
 import { useUserDb } from '../db/UserDbProvider';
-import { buildIndex, findSimilar } from '../ml/similar';
+import { buildIndex, findSimilar, type SimilarIndex } from '../ml/similar';
 import type { ThemeColors } from '../theme';
 import type { Note } from '../types';
 import { noteToPlainText } from '../utils/noteFormat';
@@ -13,6 +13,18 @@ import { noteToPlainText } from '../utils/noteFormat';
 const MIN_TEXT = 40;
 /** Espera a pessoa parar de digitar antes de comparar. */
 const DEBOUNCE_MS = 1500;
+
+/** Último índice montado: só é refeito quando alguma anotação muda. */
+let cached: { signature: string; index: SimilarIndex } | null = null;
+
+function indexFor(notes: Note[]): SimilarIndex {
+  const signature = notes.map((n) => `${n.id}:${n.updated_at}`).join('|');
+  if (cached?.signature !== signature) {
+    const docs = notes.map((n) => ({ id: n.id, text: `${n.title}\n${noteToPlainText(n.content)}` }));
+    cached = { signature, index: buildIndex(docs) };
+  }
+  return cached.index;
+}
 
 interface Props {
   /** Texto da anotação aberta (título e conteúdo). */
@@ -40,7 +52,7 @@ export function SimilarNotes({ text, excludeId, onOpen }: Props) {
     let alive = true;
     const timer = setTimeout(async () => {
       const notes = await listNotes(db).catch(() => [] as Note[]);
-      const index = buildIndex(notes.map((n) => ({ id: n.id, text: `${n.title}\n${noteToPlainText(n.content)}` })));
+      const index = indexFor(notes);
       const hits = findSimilar(index, text, { max: 3, excludeId: excludeId ?? undefined });
       const byId = new Map(notes.map((n) => [n.id, n]));
       if (alive) setSimilar(hits.map((h) => byId.get(h.id)).filter((n): n is Note => !!n));
