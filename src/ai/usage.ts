@@ -37,8 +37,14 @@ export async function canUseCloudSuggestion(db: SQLiteDatabase, plan: PlanId): P
   return (await usedToday(db)) < CLOUD_SUGGESTIONS_PER_DAY[plan];
 }
 
+/** Contagens em fila: duas sugestões ao mesmo tempo não podem ler o mesmo número. */
+let queue: Promise<void> = Promise.resolve();
+
 /** Conta uma sugestão feita pela nuvem (só as que deram certo). */
-export async function recordCloudSuggestion(db: SQLiteDatabase): Promise<void> {
-  const count = (await usedToday(db)) + 1;
-  await setSetting(db, SETTING_KEY, JSON.stringify({ day: today(), count })).catch(() => {});
+export function recordCloudSuggestion(db: SQLiteDatabase): Promise<void> {
+  queue = queue.then(async () => {
+    const count = (await usedToday(db)) + 1;
+    await setSetting(db, SETTING_KEY, JSON.stringify({ day: today(), count })).catch(() => {});
+  });
+  return queue;
 }
