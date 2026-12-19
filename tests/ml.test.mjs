@@ -8,7 +8,7 @@ import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
 import { topicsOfNotes } from '../src/ml/insights.ts';
 import { buildIndex, findSimilar } from '../src/ml/similar.ts';
-import { detectIntent, INTENT_GUIDANCE, INTENT_LABEL } from '../src/ml/intent.ts';
+import { detectIntent, INTENT_EXAMPLES, INTENT_GUIDANCE, INTENT_LABEL, predictIntent, trainIntentModel } from '../src/ml/intent.ts';
 import { rankGroups, rankItems, rankThemeGroups, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
@@ -277,6 +277,17 @@ describe('tipo da anotação', () => {
     assert.equal(detectIntent('vamos estudar o livro de Atos e o contexto'), 'estudo');
     assert.equal(detectIntent('músicas para o louvor de quinta'), 'louvor');
     assert.equal(detectIntent('Deus me curou e quero testemunhar'), 'testemunho');
+  });
+
+  test('generaliza: acerta frases fora do treino (validação cruzada)', () => {
+    const all = Object.entries(INTENT_EXAMPLES).flatMap(([intent, list]) => list.map((s) => [intent, s]));
+    let hits = 0;
+    for (const [intent, sentence] of all) {
+      const examples = { ...INTENT_EXAMPLES, [intent]: INTENT_EXAMPLES[intent].filter((s) => s !== sentence) };
+      if (predictIntent(trainIntentModel(examples), sentence) === intent) hits += 1;
+    }
+    // Seis tipos: o acaso daria 17%.
+    assert.ok(hits / all.length >= 0.4, `acertou ${hits} de ${all.length}`);
   });
 
   test('todo tipo tem rótulo e orientação para a IA', () => {
