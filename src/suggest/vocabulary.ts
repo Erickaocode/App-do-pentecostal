@@ -116,4 +116,7 @@ export const vocabulary: Record<string, string[]> = {
   cirurg: ['sarar', 'curou', 'enfermidade'],
   cancer: ['enfermidade', 'sarar', 'curou'],
   pandem: ['peste', 'praga'],
+  estudant: ['sabedoria', 'entendimento', 'instrucao'],
+  faculdad: ['sabedoria', 'entendimento', 'conhecimento'],
+  concurso: ['prova', 'esforca'],
 };
