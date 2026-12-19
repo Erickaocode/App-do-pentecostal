@@ -24,7 +24,7 @@ export const INTENT_GUIDANCE: Record<NoteIntent, string> = {
   testemunho: 'É um testemunho do que Deus fez: prefira versículos de gratidão e da fidelidade de Deus.',
 };
 
-const EXAMPLES: Record<NoteIntent, string[]> = {
+export const INTENT_EXAMPLES: Record<NoteIntent, string[]> = {
   sermao: [
     'esboço para pregar no culto de domingo',
     'introdução, primeiro ponto, segundo ponto e conclusão',
@@ -57,6 +57,8 @@ const EXAMPLES: Record<NoteIntent, string[]> = {
     'significado da palavra no original grego',
     'escola bíblica dominical lição do trimestre',
     'comparar as traduções e entender a doutrina',
+    'anotações da aula do seminário teológico',
+    'quem eram os fariseus e o que pensavam',
   ],
   louvor: [
     'repertório do louvor de domingo',
@@ -64,6 +66,8 @@ const EXAMPLES: Record<NoteIntent, string[]> = {
     'ministrar o hino antes da palavra',
     'cântico para abrir o culto e momento de adoração',
     'tom da música e quem vai cantar',
+    'cantar no coral no culto de domingo',
+    'letra do hino para o grupo de adoração',
   ],
   testemunho: [
     'quero contar o que Deus fez na minha vida',
@@ -71,6 +75,8 @@ const EXAMPLES: Record<NoteIntent, string[]> = {
     'eu estava no fundo do poço e o Senhor me tirou',
     'Deus abriu a porta do emprego que eu pedi',
     'antes eu era assim, depois que conheci Jesus tudo mudou',
+    'glória a Deus, recebi a bênção que tanto pedi',
+    'vou contar na igreja como Deus me livrou do acidente',
   ],
 };
 
@@ -89,7 +95,7 @@ let cached: NaiveBayesModel | null = null;
 export function intentModel(): NaiveBayesModel {
   if (cached) return cached;
   const model = emptyModel();
-  for (const [intent, sentences] of Object.entries(EXAMPLES)) {
+  for (const [intent, sentences] of Object.entries(INTENT_EXAMPLES)) {
     for (const sentence of sentences) learn(model, features(sentence), intent);
   }
   cached = model;
