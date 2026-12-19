@@ -4,6 +4,16 @@ import { tokenize } from './tokenize';
 /** Para que a pessoa está escrevendo: muda o tipo de versículo e o tom que ajudam mais. */
 export type NoteIntent = 'sermao' | 'devocional' | 'oracao' | 'estudo' | 'louvor' | 'testemunho';
 
+/** Como cada tipo aparece para a pessoa na tela. */
+export const INTENT_LABEL: Record<NoteIntent, string> = {
+  sermao: 'Parece uma pregação',
+  devocional: 'Parece um devocional',
+  oracao: 'Parece um pedido de oração',
+  estudo: 'Parece um estudo bíblico',
+  louvor: 'Parece uma ministração de louvor',
+  testemunho: 'Parece um testemunho',
+};
+
 /** Como cada tipo é explicado para a IA. */
 export const INTENT_GUIDANCE: Record<NoteIntent, string> = {
   sermao: 'A pessoa está preparando uma pregação: prefira versículos fortes para pregar e fáceis de explicar à igreja.',
