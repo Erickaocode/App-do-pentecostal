@@ -107,4 +107,9 @@ export const vocabulary: Record<string, string[]> = {
   idoso: ['velhice', 'ancioes', 'cabelos'],
   velhic: ['velhice', 'cabelos'],
   aposent: ['velhice', 'cabelos'],
+  desempreg: ['trabalho', 'obra', 'pao'],
+  falenc: ['pobreza', 'falta'],
+  pobrez: ['pobreza', 'pobre', 'necessitado'],
+  aluguel: ['casa', 'morada'],
+  comida: ['pao', 'alimento', 'fartos'],
 };
