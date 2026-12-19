@@ -24,3 +24,21 @@ export function rankItems<T extends Rankable>(items: T[], feedback: FeedbackStat
 export function rankGroups<G extends { items: Rankable[] }>(groups: G[], feedback: FeedbackState): G[] {
   return groups.map((group) => ({ ...group, items: rankItems(group.items, feedback) }));
 }
+
+/**
+ * Ordena só os grupos de tema pelo quanto a pessoa aproveita cada tema (Beta, como nos
+ * versículos). Os outros grupos (EKS AI, trechos citados, palavras) ficam onde estão, e os
+ * temas continuam ocupando as mesmas posições: só trocam de lugar entre si.
+ */
+export function rankThemeGroups<G extends { kind: string; title: string }>(groups: G[], feedback: FeedbackState): G[] {
+  const slots = groups.map((g, i) => (g.kind === 'theme' ? i : -1)).filter((i) => i >= 0);
+  const ranked = slots
+    .map((i, order) => ({ group: groups[i], order, score: preference(feedback.themes[groups[i].title]) }))
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map((x) => x.group);
+  const result = [...groups];
+  slots.forEach((slot, k) => {
+    result[slot] = ranked[k];
+  });
+  return result;
+}
