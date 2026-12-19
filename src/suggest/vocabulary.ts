@@ -119,4 +119,9 @@ export const vocabulary: Record<string, string[]> = {
   estudant: ['sabedoria', 'entendimento', 'instrucao'],
   faculdad: ['sabedoria', 'entendimento', 'conhecimento'],
   concurso: ['prova', 'esforca'],
+  viagem: ['caminho', 'jornada'],
+  mudanc: ['caminho', 'terra'],
+  violenc: ['violencia', 'sangue'],
+  assalt: ['ladrao', 'roubo', 'violencia'],
+  injustic: ['injustica', 'juizo', 'justica'],
 };
