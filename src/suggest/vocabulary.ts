@@ -98,4 +98,13 @@ export const vocabulary: Record<string, string[]> = {
   esforc: ['esforca', 'animo', 'corajoso'],
   chamado: ['chamou', 'chamados', 'vocacao'],
   propos: ['proposito', 'vontade', 'plano'],
+  panico: ['temor', 'pavor'],
+  traic: ['traiu', 'traidor', 'engano'],
+  traid: ['traiu', 'traidor'],
+  divorci: ['separe', 'divorcio'],
+  gravid: ['ventre', 'conceberas', 'filho'],
+  esteril: ['esteril', 'ventre'],
+  idoso: ['velhice', 'ancioes', 'cabelos'],
+  velhic: ['velhice', 'cabelos'],
+  aposent: ['velhice', 'cabelos'],
 };
