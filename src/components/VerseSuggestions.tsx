@@ -6,6 +6,7 @@ import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
 import { confidentTheme, loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
+import { detectIntent, INTENT_LABEL } from '../ml/intent';
 import { rankGroups, rankThemeGroups, verseKey } from '../ml/rank';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
@@ -202,6 +203,8 @@ export function VerseSuggestions({
     .filter((group) => group.items.length > 0);
 
   const showButton = !searched || outdated || loading;
+  // Tipo da anotação visto pelo aprendizado de máquina (só depois de uma busca).
+  const intent = useMemo(() => (searchedText ? detectIntent(searchedText) : null), [searchedText]);
 
   return (
     <View style={styles.container}>
@@ -209,6 +212,13 @@ export function VerseSuggestions({
         <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
         <Text style={styles.title}>Versículos relacionados</Text>
       </View>
+
+      {intent && !loading ? (
+        <View style={styles.intent}>
+          <Ionicons name="bulb-outline" size={13} color={colors.textSecondary} />
+          <Text style={styles.intentText}>{INTENT_LABEL[intent]}: sugestões ajustadas para isso</Text>
+        </View>
+      ) : null}
 
       {!searched ? (
         <Text style={styles.hint}>
@@ -296,6 +306,8 @@ function createStyles(colors: ThemeColors) {
       letterSpacing: 0.5,
     },
     hint: { fontSize: 13, color: colors.textSecondary, lineHeight: 19 },
+    intent: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    intentText: { flex: 1, fontSize: 12, fontStyle: 'italic', color: colors.textSecondary },
     suggestButton: {
       flexDirection: 'row',
       alignItems: 'center',
