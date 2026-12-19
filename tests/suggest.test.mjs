@@ -9,6 +9,8 @@ import { suggestVerses } from '../src/suggest/suggestVerses.ts';
 import { stem } from '../src/suggest/text.ts';
 import { themes } from '../src/suggest/themes.ts';
 import { vocabulary } from '../src/suggest/vocabulary.ts';
+import { people } from '../src/suggest/people.ts';
+import { dailyVerses } from '../src/data/dailyVerses.ts';
 
 const raw = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
 const bible = {
@@ -64,5 +66,22 @@ describe('vocabulário bíblico', () => {
   test('toda palavra bíblica do vocabulário existe na Bíblia do app', () => {
     const dead = Object.entries(vocabulary).flatMap(([k, list]) => list.filter((w) => !inBible(w)).map((w) => `${k}→${w}`));
     assert.deepEqual(dead, []);
+  });
+});
+
+describe('referências escolhidas à mão', () => {
+  const exists = raw.prepare('SELECT 1 FROM verses WHERE book_abbrev = ? AND chapter = ? AND verse = ?');
+  const missing = (list) => list.filter(([b, c, v]) => !exists.get(b, c, v)).map(([b, c, v]) => `${b} ${c}:${v}`);
+
+  test('versículos-chave dos temas existem', () => {
+    assert.deepEqual(themes.flatMap((t) => missing(t.verses)), []);
+  });
+
+  test('versículos dos personagens existem', () => {
+    assert.deepEqual(people.flatMap((p) => missing(p.verses)), []);
+  });
+
+  test('versículos do dia existem', () => {
+    assert.deepEqual(missing(dailyVerses), []);
   });
 });
