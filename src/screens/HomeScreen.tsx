@@ -24,6 +24,7 @@ import type { HomeStackParamList } from '../navigation/types';
 import type { ThemeColors } from '../theme';
 import type { BibleVerse, VerseRef } from '../types';
 import { showMessage } from '../utils/dialogs';
+import { TopicsCard } from '../components/TopicsCard';
 import { TypewriterPhrases } from '../components/TypewriterPhrases';
 import { phrasesFor } from '../data/shortPhrases';
 import { computeStreak, dateKey, dayPeriod, greeting, lastSevenDays, longDate } from '../utils/dates';
@@ -102,6 +103,14 @@ export function HomeScreen({ navigation }: Props) {
       if (isActive()) setIsFavorite(!!fav);
     },
     [db, userDb, version.id]
+  );
+
+  // Conta as visitas à tela: o cartão "Seus assuntos" refaz o resumo com as anotações novas.
+  const [visits, setVisits] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setVisits((n) => n + 1);
+    }, [])
   );
 
   useFocusEffect(
@@ -338,6 +347,8 @@ export function HomeScreen({ navigation }: Props) {
         </View>
         <Ionicons name="arrow-forward" size={20} color={colors.primary} />
       </Pressable>
+
+      <TopicsCard bibleDb={db} refreshKey={visits} />
 
       <View style={styles.shortcuts}>
         {shortcuts.map((item) => (
