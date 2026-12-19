@@ -216,7 +216,7 @@ export function VerseSuggestions({
       {intent && !loading ? (
         <View style={styles.intent}>
           <Ionicons name="bulb-outline" size={13} color={colors.textSecondary} />
-          <Text style={styles.intentText}>{INTENT_LABEL[intent]}: sugestões ajustadas para isso</Text>
+          <Text style={styles.intentText}>{INTENT_LABEL[intent]}</Text>
         </View>
       ) : null}
 
