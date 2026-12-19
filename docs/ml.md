@@ -1,0 +1,45 @@
+# Aprendizado de máquina do App do Pentecostal
+
+Tudo roda **no aparelho**, em TypeScript puro, sem internet e sem bibliotecas extras.
+O código fica em `src/ml/`.
+
+## Peças
+
+| Arquivo | O que faz |
+| --- | --- |
+| `tokenize.ts` | Texto → atributos: radicais, prefixos (`discu~`), pares de palavras (`perdi_empre`) e sinônimos bíblicos (de `suggest/vocabulary.ts`). |
+| `naiveBayes.ts` | Classificador Naive Bayes multinomial (suavização α = 0,1), que aprende aos poucos e é salvo/lido com validação. |
+| `examples.ts` | Frases de exemplo de cada um dos 50 temas, do jeito que as pessoas escrevem. |
+| `themeModel.ts` | Treina o modelo de temas (nomes, gatilhos, exemplos e texto dos versículos-chave) e o ajusta para cada pessoa (`personalize`). |
+| `intent.ts` | Segundo modelo: o tipo da anotação (pregação, devocional, oração, estudo, louvor, testemunho). |
+| `feedback.ts` | Registro do que a pessoa viu e inseriu. A nota de cada versículo e tema é a média de uma Beta (palpite inicial de 1 em 10). |
+| `rank.ts` | Reordena versículos e grupos de tema pelo gosto da pessoa. |
+| `similar.ts` | TF-IDF + cosseno para "Você já escreveu sobre isso". |
+| `insights.ts` | "Seus assuntos": o tema principal de cada anotação, contado. |
+| `brain.ts` | Liga tudo ao banco: modelo em cache, registro salvo em `settings` (`mlFeedback`), botão de apagar. |
+
+## Fluxo das sugestões
+
+1. `suggestVerses` acha temas pelos gatilhos e, com o modelo, **pelo sentido** (grupos marcados "Pelo sentido do seu texto").
+2. `rankGroups` e `rankThemeGroups` reordenam pelo histórico da pessoa.
+3. Com a IA na nuvem, os temas encontrados e o tipo da anotação vão como dica no pedido (`ai/suggestPrompt.ts`).
+4. Inserir um versículo chama `notePicked`: o texto vira exemplo (só os atributos) e o modelo pessoal muda.
+
+## Privacidade
+
+- O registro guarda temas, chaves de versículos e atributos (palavras soltas), **nunca o texto inteiro**.
+- Limites: 500 versículos e 200 exemplos.
+- "Apagar o que o app aprendeu", no painel do EKS AI, zera tudo.
+
+## Medir a qualidade
+
+```bash
+npm run eval:ml
+```
+
+Validação cruzada "deixa um de fora" com as frases de exemplo. Em dez/2026: 39% no 1º palpite e
+56% entre os 3 primeiros (o acaso daria 2% e 6%). O teste `generaliza` em `tests/ml.test.mjs`
+falha se o top 3 cair abaixo de 50%.
+
+Para melhorar: mais frases em `examples.ts` (o que mais ajuda), mais sinônimos em
+`vocabulary.ts` (o teste confere se cada palavra existe na Bíblia do app) e rodar a avaliação.
