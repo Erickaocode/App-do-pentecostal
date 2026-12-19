@@ -123,8 +123,12 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
     clearTimeout(timer);
   }
   const data = parseReply(status, body);
-  if (!data.file) throw new AiError('O EKS AI não recebeu o livro. Tente de novo.');
-  return { file: data.file, title: asset.name || 'Livro', expiresAt: data.expiresAt ?? null };
+  // Só aceita o nome no formato da ponte ("files/abc123"): é ele que vai nos próximos pedidos.
+  if (typeof data.file !== 'string' || !/^files\/[a-z0-9-]{1,64}$/.test(data.file)) {
+    throw new AiError('O EKS AI não recebeu o livro. Tente de novo.');
+  }
+  const expiresAt = typeof data.expiresAt === 'string' ? data.expiresAt : null;
+  return { file: data.file, title: asset.name || 'Livro', expiresAt };
 }
 
 /** O livro sumiu do Gemini (passou de 48 horas): é preciso enviar de novo. */
