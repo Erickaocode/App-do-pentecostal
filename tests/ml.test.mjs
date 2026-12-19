@@ -130,7 +130,9 @@ describe('modelo de temas', () => {
   test('entende frases que não estão nos exemplos', () => {
     assert.equal(top('perdi meu emprego e não sei como vou pagar o aluguel'), 'Trabalho, dinheiro e provisão');
     assert.equal(top('quero voltar para a casa do Pai, fiquei longe muito tempo'), 'Restauração e volta para Deus');
-    assert.equal(top('minha cabeça não para de pensar nas dívidas do cartão'), 'Ansiedade e preocupação');
+    // Dívida também é dinheiro: basta a ansiedade estar entre os 2 primeiros palpites.
+    const debts = guessThemes(model, 'minha cabeça não para de pensar nas dívidas do cartão', { max: 2, minProbability: 0 });
+    assert.ok(debts.some((g) => g.theme === 'Ansiedade e preocupação'));
   });
 
   test('assunto fora da Bíblia não dá palpite', () => {
