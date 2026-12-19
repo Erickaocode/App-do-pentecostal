@@ -6,7 +6,7 @@ import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
 import { useBibleDb } from '../context/BibleContext';
 import { confidentTheme, loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
-import { rankGroups, verseKey } from '../ml/rank';
+import { rankGroups, rankThemeGroups, verseKey } from '../ml/rank';
 import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
@@ -115,8 +115,8 @@ export function VerseSuggestions({
       const model = await themeModel(db, userDb).catch(() => undefined);
       const feedback = await loadFeedback(userDb).catch(() => null);
       const raw = await suggestVerses(db, text, { exclude, model });
-      // Dentro de cada grupo, sobem os versículos que a pessoa costuma inserir.
-      const found = feedback ? rankGroups(raw, feedback) : raw;
+      // Sobem os versículos que a pessoa costuma inserir e os temas que ela mais aproveita.
+      const found = feedback ? rankThemeGroups(rankGroups(raw, feedback), feedback) : raw;
       // Uma busca antiga que termina depois não pode substituir a mais recente.
       if (current !== request.current) return;
       // Se preparar a IA falhar, ficam as sugestões feitas no aparelho.
