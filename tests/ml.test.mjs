@@ -8,7 +8,7 @@ import { guessThemes, personalize, trainThemeModel } from '../src/ml/themeModel.
 import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, serializeFeedback, recordPicked, recordShown } from '../src/ml/feedback.ts';
 import { topicsOfNotes } from '../src/ml/insights.ts';
 import { buildIndex, findSimilar } from '../src/ml/similar.ts';
-import { detectIntent } from '../src/ml/intent.ts';
+import { detectIntent, INTENT_GUIDANCE, INTENT_LABEL } from '../src/ml/intent.ts';
 import { rankGroups, rankItems, rankThemeGroups, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
@@ -277,6 +277,10 @@ describe('tipo da anotação', () => {
     assert.equal(detectIntent('vamos estudar o livro de Atos e o contexto'), 'estudo');
     assert.equal(detectIntent('músicas para o louvor de quinta'), 'louvor');
     assert.equal(detectIntent('Deus me curou e quero testemunhar'), 'testemunho');
+  });
+
+  test('todo tipo tem rótulo e orientação para a IA', () => {
+    assert.deepEqual(Object.keys(INTENT_LABEL).sort(), Object.keys(INTENT_GUIDANCE).sort());
   });
 
   test('texto sem pista não tem tipo', () => {
