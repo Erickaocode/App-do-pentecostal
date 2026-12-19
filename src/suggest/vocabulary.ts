@@ -112,4 +112,8 @@ export const vocabulary: Record<string, string[]> = {
   pobrez: ['pobreza', 'pobre', 'necessitado'],
   aluguel: ['casa', 'morada'],
   comida: ['pao', 'alimento', 'fartos'],
+  remedio: ['sarar', 'curou', 'enfermidade'],
+  cirurg: ['sarar', 'curou', 'enfermidade'],
+  cancer: ['enfermidade', 'sarar', 'curou'],
+  pandem: ['peste', 'praga'],
 };
