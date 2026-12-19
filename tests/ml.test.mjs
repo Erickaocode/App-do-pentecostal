@@ -9,7 +9,7 @@ import { emptyFeedback, MAX_EXAMPLES, MAX_VERSES, parseFeedback, preference, ser
 import { topicsOfNotes } from '../src/ml/insights.ts';
 import { buildIndex, findSimilar } from '../src/ml/similar.ts';
 import { detectIntent } from '../src/ml/intent.ts';
-import { rankGroups, rankItems, verseKey } from '../src/ml/rank.ts';
+import { rankGroups, rankItems, rankThemeGroups, verseKey } from '../src/ml/rank.ts';
 import { cloneModel, emptyModel, learn, parseModel, predict, serializeModel } from '../src/ml/naiveBayes.ts';
 
 describe('tokenizador', () => {
@@ -336,5 +336,25 @@ describe('seus assuntos', () => {
   test('respeita o máximo pedido', () => {
     const texts = ['jejum sem comer', 'fui demitido do emprego', 'medo e pavor do escuro'];
     assert.ok(topicsOfNotes(model, texts, 2).length <= 2);
+  });
+});
+
+describe('ordem dos temas pelo gosto da pessoa', () => {
+  const groups = [
+    { key: 'ai', kind: 'ai', title: 'Sugestões do EKS AI' },
+    { key: 't1', kind: 'theme', title: 'Medo' },
+    { key: 'p', kind: 'person', title: 'Sobre Davi' },
+    { key: 't2', kind: 'theme', title: 'Fé e dúvida' },
+  ];
+
+  test('sem histórico nada muda', () => {
+    assert.deepEqual(rankThemeGroups(groups, emptyFeedback()), groups);
+  });
+
+  test('tema mais aproveitado sobe, sem tirar os outros grupos do lugar', () => {
+    const state = emptyFeedback();
+    recordShown(state, [], ['Medo', 'Fé e dúvida']);
+    recordPicked(state, 'Hb:11:1', 'Fé e dúvida');
+    assert.deepEqual(rankThemeGroups(groups, state).map((g) => g.key), ['ai', 't2', 'p', 't1']);
   });
 });
