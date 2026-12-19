@@ -199,6 +199,25 @@ describe('/pdf (envio do livro)', () => {
     assert.equal(res.status, 200);
   });
 
+  test('envio em pedaços sem tamanho anunciado para nos 50 MB', async () => {
+    mockUpstream([]);
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (sent >= 60) return controller.close();
+        sent += 1;
+        controller.enqueue(chunk);
+      },
+    });
+    const url = new URL('/pdf', BASE);
+    url.searchParams.set('app', APP_KEY);
+    const req = new Request(url, { method: 'POST', body: stream, duplex: 'half', headers: { 'Content-Type': 'application/pdf' } });
+    const res = await worker.fetch(req, makeEnv());
+    assert.equal(res.status, 413);
+    assert.ok(sent < 60, `leu ${sent} MB`);
+  });
+
   test('PDF vazio dá 400', async () => {
     assert.equal((await call('/pdf', { body: new Uint8Array(0), headers: { 'Content-Type': 'application/pdf' } })).status, 400);
   });
