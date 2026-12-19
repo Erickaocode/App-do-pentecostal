@@ -51,6 +51,7 @@ const SKILLS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
   { icon: 'list-outline', label: 'Esboços de pregação (Pro)' },
   { icon: 'person-outline', label: 'No seu estilo' },
   { icon: 'school-outline', label: 'Aprende com você' },
+  { icon: 'documents-outline', label: 'Anotações parecidas' },
 ];
 
 /** Painel do EKS AI: status ao vivo, o que ele faz e onde ele roda (nuvem, PC ou desligado). */
