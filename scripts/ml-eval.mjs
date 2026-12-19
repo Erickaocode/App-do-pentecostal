@@ -25,3 +25,13 @@ console.log(`Acerto no 1º palpite: ${pct(top1)}`);
 console.log(`Acerto entre os 3 primeiros: ${pct(top3)}`);
 console.log('Temas que mais erram:');
 for (const [theme, n] of [...misses].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`  ${n}× ${theme}`);
+
+// Tipo da anotação (pregação, oração...), também deixando uma frase de fora por vez.
+const { INTENT_EXAMPLES, predictIntent, trainIntentModel } = await import('../src/ml/intent.ts');
+const intents = Object.entries(INTENT_EXAMPLES).flatMap(([intent, list]) => list.map((sentence) => ({ intent, sentence })));
+let intentHits = 0;
+for (const { intent, sentence } of intents) {
+  const examples = { ...INTENT_EXAMPLES, [intent]: INTENT_EXAMPLES[intent].filter((s) => s !== sentence) };
+  if (predictIntent(trainIntentModel(examples), sentence) === intent) intentHits += 1;
+}
+console.log(`\nTipo da anotação: ${((intentHits / intents.length) * 100).toFixed(1)}% de ${intents.length} frases`);
