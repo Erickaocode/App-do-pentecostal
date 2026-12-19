@@ -51,9 +51,9 @@ export function SimilarNotes({ text, excludeId, onOpen }: Props) {
     }
     let alive = true;
     const timer = setTimeout(async () => {
-      const notes = await listNotes(db).catch(() => [] as Note[]);
-      const index = indexFor(notes);
-      const hits = findSimilar(index, text, { max: 3, excludeId: excludeId ?? undefined });
+      // A anotação aberta fica de fora do índice: ela salva sozinha e mudaria o índice sempre.
+      const notes = (await listNotes(db).catch(() => [] as Note[])).filter((n) => n.id !== excludeId);
+      const hits = findSimilar(indexFor(notes), text, { max: 3 });
       const byId = new Map(notes.map((n) => [n.id, n]));
       if (alive) setSimilar(hits.map((h) => byId.get(h.id)).filter((n): n is Note => !!n));
     }, DEBOUNCE_MS);
