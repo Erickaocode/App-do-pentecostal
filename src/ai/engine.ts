@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '../db/userQueries';
 import { getCached, hashKey, setCached } from './cache';
-import { loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
+import { asText, loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
 
 /**
  * Endereço da ponte da IA na nuvem (Cloudflare Worker em ai-proxy/).
@@ -132,12 +132,12 @@ async function cloudChatOnce(
       body: JSON.stringify({ messages, json: !!options.json, temperature: options.temperature }),
       signal: controller.signal,
     });
-    const data = (await res.json().catch(() => null)) as { content?: string; error?: string } | null;
+    const data = (await res.json().catch(() => null)) as { content?: unknown; error?: unknown } | null;
     if (!res.ok) {
-      const message = data?.error || `O EKS AI respondeu com erro (${res.status}).`;
+      const message = asText(data?.error) || `O EKS AI respondeu com erro (${res.status}).`;
       throw RETRY_STATUS.has(res.status) ? new RetriableError(message) : new AiError(message);
     }
-    return data?.content ?? '';
+    return asText(data?.content);
   } catch (error) {
     if (error instanceof AiError) throw error;
     if ((error as Error)?.name === 'AbortError') throw new AiError('O EKS AI demorou demais para responder.');
