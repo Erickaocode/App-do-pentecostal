@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { themeExamples } from '../src/ml/examples.ts';
 import { trainThemeModel } from '../src/ml/themeModel.ts';
 import { suggestVerses } from '../src/suggest/suggestVerses.ts';
+import { stem } from '../src/suggest/text.ts';
 import { themes } from '../src/suggest/themes.ts';
+import { vocabulary } from '../src/suggest/vocabulary.ts';
 
 const raw = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
 const bible = {
@@ -49,5 +51,18 @@ describe('sugestões de versículos', () => {
 
   test('texto vazio não sugere nada', async () => {
     assert.deepEqual(await suggestVerses(bible, '   ', { model }), []);
+  });
+});
+
+describe('vocabulário bíblico', () => {
+  const strip = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const words = [...new Set(raw.prepare('SELECT text FROM verses').all().flatMap(({ text }) => strip(text).split(/[^a-z]+/)))];
+  const set = new Set(words);
+  // Mesmo jeito do motor: palavras de 7+ letras casam pelo radical, as curtas inteiras.
+  const inBible = (w) => (w.length >= 7 ? words.some((x) => x.startsWith(stem(w))) : set.has(w));
+
+  test('toda palavra bíblica do vocabulário existe na Bíblia do app', () => {
+    const dead = Object.entries(vocabulary).flatMap(([k, list]) => list.filter((w) => !inBible(w)).map((w) => `${k}→${w}`));
+    assert.deepEqual(dead, []);
   });
 });
