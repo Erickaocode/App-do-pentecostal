@@ -12,8 +12,9 @@ import { usePlan } from '../context/PlanContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
 import { EksBadge } from './EksLogo';
-import type { VerseWithBook } from '../db/bibleQueries';
+import { getBooks, type VerseWithBook } from '../db/bibleQueries';
 import { useUserDb } from '../db/UserDbProvider';
+import { citedVerseKeys } from '../suggest/references';
 import { suggestVerses, type SuggestionGroup } from '../suggest/suggestVerses';
 import type { ThemeColors } from '../theme';
 
@@ -134,6 +135,9 @@ export function VerseSuggestions({
           found.flatMap((g) => g.items.map(({ verse: v }) => `${v.book_abbrev}:${v.chapter}:${v.verse}`))
         );
         if (exclude) skip.add(`${exclude.bookAbbrev}:${exclude.chapter}:${exclude.verse}`);
+        // O que a pessoa já citou (até por sigla, "Rm 8:28") a IA não sugere de novo.
+        const books = await getBooks(db).catch(() => []);
+        for (const key of citedVerseKeys(text, books)) skip.add(key);
         try {
           let via: 'cloud' | 'ollama' | null = null;
           // Os temas achados no aparelho vão como dica para a IA entender mais rápido.
