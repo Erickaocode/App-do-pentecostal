@@ -10,7 +10,12 @@ const realFetch = globalThis.fetch;
 
 function fakeKv() {
   const data = new Map();
-  return { data, get: async (k) => data.get(k) ?? null, put: async (k, v) => void data.set(k, v) };
+  return {
+    data,
+    get: async (k) => data.get(k) ?? null,
+    put: async (k, v) => void data.set(k, v),
+    delete: async (k) => void data.delete(k),
+  };
 }
 
 function makeEnv(overrides = {}) {
@@ -29,7 +34,7 @@ function makeEnv(overrides = {}) {
 /** PicPay simulado; `state.paid` decide se a cobrança aparece paga. */
 let state;
 function mockPicpay() {
-  state = { paid: false, created: 0, closed: 0, statusChecks: 0 };
+  state = { paid: false, refunded: false, created: 0, closed: 0, statusChecks: 0 };
   globalThis.fetch = async (url) => {
     const path = new URL(String(url)).pathname;
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -40,6 +45,7 @@ function mockPicpay() {
     }
     if (/\/transactions$/.test(path)) {
       state.statusChecks += 1;
+      if (state.refunded) return json({ transactions: [{ id: 't1', status: 'REFUNDED' }] });
       return json({ transactions: state.paid ? [{ id: 't1', status: 'PAYED' }] : [] });
     }
     if (/\/inactive$/.test(path)) {
@@ -254,7 +260,79 @@ describe('renovação e /license', () => {
   });
 });
 
+describe('devolução e contestação', () => {
+  const headers = { authorization: 'chave-do-aviso' };
+  const aviso = (id) => ({ data: { transaction: { status: 'REFUNDED', id: 't1' }, charge: { paymentLinkId: id } }, type: 'PAYMENT' });
+  const pay = async (env, body) => {
+    const { data } = await start(env, body);
+    state.paid = true;
+    const paid = await (await call('/pay/status', { body: { chargeId: data.chargeId, claim: data.claim }, env })).json();
+    state.paid = false;
+    return { ...paid, chargeId: data.chargeId, claim: data.claim };
+  };
+
+  test('aviso de devolução encerra o plano criado por aquele pagamento', async () => {
+    const env = makeEnv();
+    const paid = await pay(env, { plan: 'vitalicio', email: 'a@b.com' });
+    state.refunded = true;
+    await call('/pay/webhook', { body: aviso(paid.chargeId), env, key: null, headers });
+    const info = await (await call('/license', { body: { code: paid.code }, env })).json();
+    assert.ok(Date.parse(info.expiresAt) <= Date.now(), 'o código fica vencido');
+    const status = await (await call('/pay/status', { body: { chargeId: paid.chargeId, claim: paid.claim }, env })).json();
+    assert.equal(status.status, 'refunded');
+  });
+
+  test('devolução de uma renovação tira só os 30 dias dela', async () => {
+    const env = makeEnv();
+    const first = await pay(env, { plan: 'pro', email: 'a@b.com' });
+    const renewal = await pay(env, { plan: 'pro', email: 'a@b.com', code: first.code });
+    state.refunded = true;
+    await call('/pay/webhook', { body: aviso(renewal.chargeId), env, key: null, headers });
+    const info = await (await call('/license', { body: { code: first.code }, env })).json();
+    assert.equal(info.expiresAt, first.expiresAt);
+  });
+
+  test('devolução avisada duas vezes desconta uma vez só', async () => {
+    const env = makeEnv();
+    const first = await pay(env, { plan: 'pro', email: 'a@b.com' });
+    const renewal = await pay(env, { plan: 'pro', email: 'a@b.com', code: first.code });
+    state.refunded = true;
+    await call('/pay/webhook', { body: aviso(renewal.chargeId), env, key: null, headers });
+    await call('/pay/webhook', { body: aviso(renewal.chargeId), env, key: null, headers });
+    const info = await (await call('/license', { body: { code: first.code }, env })).json();
+    assert.equal(info.expiresAt, first.expiresAt);
+  });
+});
+
 describe('/admin/license (códigos para os convidados)', () => {
+  const admin = { Authorization: 'Bearer token-admin' };
+
+  test('o dono acha os códigos pelo e-mail (pessoa que perdeu o código)', async () => {
+    const env = makeEnv();
+    const { data } = await start(env, { plan: 'pro', email: 'Irmao@Igreja.com' });
+    state.paid = true;
+    const paid = await (await call('/pay/status', { body: { chargeId: data.chargeId, claim: data.claim }, env })).json();
+    const res = await call('/admin/license', { body: { find: ' irmao@igreja.com ' }, env, headers: admin });
+    assert.deepEqual(await res.json(), { codes: [paid.code] });
+    const none = await call('/admin/license', { body: { find: 'outro@igreja.com' }, env, headers: admin });
+    assert.deepEqual(await none.json(), { codes: [] });
+  });
+
+  test('o dono revoga um código vazado', async () => {
+    const env = makeEnv();
+    const made = await (await call('/admin/license', { body: { plan: 'vitalicio' }, env, headers: admin })).json();
+    const res = await call('/admin/license', { body: { revoke: made.code.toLowerCase() }, env, headers: admin });
+    assert.deepEqual(await res.json(), { revoked: true });
+    const gone = await call('/license', { body: { code: made.code }, env });
+    assert.equal((await gone.json()).unknown, true);
+  });
+
+  test('buscar ou revogar sem o token dá 401', async () => {
+    const env = makeEnv();
+    assert.equal((await call('/admin/license', { body: { find: 'a@b.com' }, env })).status, 401);
+    assert.equal((await call('/admin/license', { body: { revoke: 'ABCD-EFGH-JKMN-PQRS' }, env })).status, 401);
+  });
+
   test('sem o token ou com token errado dá 401', async () => {
     const env = makeEnv();
     assert.equal((await call('/admin/license', { body: { plan: 'vitalicio' }, env })).status, 401);

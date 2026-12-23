@@ -8,7 +8,15 @@
  *
  * KV LICENSES: charge:<id> → { plan, email, renew, claimHash, status, code?, expiresAt? }
  */
-import { findLicense, grantLicense, normalizeCode, PLAN_PRICES } from './license.js';
+import {
+  codesForEmail,
+  findLicense,
+  grantLicense,
+  normalizeCode,
+  PLAN_PRICES,
+  reverseGrant,
+  revokeLicense,
+} from './license.js';
 import { chargeStatus, closeCharge, createCharge, isConfigured, PaymentError } from './payments/picpay.js';
 
 /** Para onde o PicPay manda a pessoa depois de pagar. */
@@ -50,10 +58,18 @@ function saveCharge(env, id, record) {
 
 /**
  * Confere a cobrança no PicPay e, se foi paga, cria (ou renova) a licença uma vez só.
- * Cobrança já resolvida não volta ao PicPay.
+ * Cobrança já paga só volta ao PicPay quando `recheck` (aviso do PicPay): é assim que uma
+ * devolução ou contestação tira o plano que aquele pagamento deu.
  */
-async function settle(env, id, record) {
-  if (record.status === 'paid') return record;
+async function settle(env, id, record, { recheck = false } = {}) {
+  if (record.status === 'paid') {
+    if (!recheck) return record;
+    if ((await chargeStatus(env, id)) !== 'refunded') return record;
+    await reverseGrant(env.LICENSES, { code: record.code, plan: record.plan });
+    const updated = { ...record, status: 'refunded' };
+    await saveCharge(env, id, updated);
+    return updated;
+  }
   const status = await chargeStatus(env, id);
   if (status === 'pending' || status === record.status) return record;
   if (status === 'refunded') {
@@ -136,7 +152,7 @@ async function payWebhook(input, env, request) {
   // Cobrança que não é deste app (ou já apagada): só confirma o recebimento.
   if (!record) return [200, { ok: true }];
   try {
-    await settle(env, id, record);
+    await settle(env, id, record, { recheck: true });
   } catch {
     // O PicPay não respondeu: o "Já paguei" do app confere de novo depois.
   }
@@ -157,6 +173,9 @@ async function adminLicense(input, env, request) {
   const auth = request.headers.get('Authorization') ?? '';
   if (!env.ADMIN_TOKEN || !sameSecret(auth, `Bearer ${env.ADMIN_TOKEN}`)) return [401, { error: 'Não autorizado.' }];
   if (!env.LICENSES) return UNAVAILABLE;
+  // { find: e-mail }: códigos da pessoa (suporte). { revoke: código }: apaga o código.
+  if (typeof input?.find === 'string') return [200, { codes: await codesForEmail(env.LICENSES, input.find) }];
+  if (typeof input?.revoke === 'string') return [200, { revoked: await revokeLicense(env.LICENSES, input.revoke) }];
   if (!Object.hasOwn(PLAN_PRICES, input?.plan ?? '')) return [400, { error: 'Plano inválido.' }];
   const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase().slice(0, 120) : '';
   return [200, await grantLicense(env.LICENSES, { plan: input.plan, email })];

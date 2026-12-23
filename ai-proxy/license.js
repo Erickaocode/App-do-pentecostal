@@ -2,6 +2,7 @@
  * Licenças das assinaturas. O app não tem login: quem paga recebe um código
  * (ex.: ABCD-EFGH-JKMN-PQRS), que vale em qualquer aparelho. Guardado no KV LICENSES:
  *   lic:<código> → { plan, email, expiresAt, createdAt }
+ *   mail:<e-mail> → [códigos]   (para o dono achar o código de quem o perdeu)
  */
 
 /** Preços em centavos (os mesmos da aba Assinaturas). */
@@ -65,7 +66,52 @@ export async function grantLicense(kv, { plan, email, code, now = new Date() }) 
     createdAt: existing?.createdAt ?? now.toISOString(),
   };
   await kv.put(`lic:${finalCode}`, JSON.stringify(record));
+  if (record.email) await rememberEmail(kv, record.email, finalCode);
   return { code: finalCode, plan, expiresAt };
+}
+
+async function rememberEmail(kv, email, code) {
+  const codes = await codesForEmail(kv, email);
+  if (!codes.includes(code)) await kv.put(`mail:${email}`, JSON.stringify([...codes, code].slice(-20)));
+}
+
+/** Códigos já emitidos para o e-mail. */
+export async function codesForEmail(kv, email) {
+  const key = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!key) return [];
+  try {
+    const list = JSON.parse((await kv.get(`mail:${key}`)) ?? '[]');
+    return Array.isArray(list) ? list.filter((c) => typeof c === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Desfaz um pagamento devolvido ou contestado: mensal tira os 30 dias que ele deu; Vitalício
+ * encerra agora. O código continua existindo (vencido), para a pessoa poder assinar de novo.
+ */
+export async function reverseGrant(kv, { code, plan, now = new Date() }) {
+  const existing = await readRecord(kv, code);
+  if (!existing) return;
+  let expiresAt;
+  if (plan === 'vitalicio') {
+    expiresAt = now.toISOString();
+  } else {
+    // Um Vitalício comprado depois não perde nada por causa de um mensal devolvido.
+    if (!existing.expiresAt) return;
+    expiresAt = new Date(Date.parse(existing.expiresAt) - MONTH_MS).toISOString();
+  }
+  const { code: _code, ...record } = existing;
+  await kv.put(`lic:${existing.code}`, JSON.stringify({ ...record, expiresAt }));
+}
+
+/** Apaga o código (ex.: vazou). O app que o tinha passa a esquecê-lo. */
+export async function revokeLicense(kv, code) {
+  const normalized = normalizeCode(code);
+  if (!normalized || !(await readRecord(kv, normalized))) return false;
+  await kv.delete(`lic:${normalized}`);
+  return true;
 }
 
 /** Licença que existe, em dia ou vencida: { plan, expiresAt }; inexistente: null. */
