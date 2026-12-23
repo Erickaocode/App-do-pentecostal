@@ -1,8 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BillingError, paymentStatus, startPayment, type PaidPlan } from '../billing/client';
+import { parsePendingPayment, PENDING_PAYMENT_KEY, renewalDue, type PendingPayment } from '../billing/license';
 import { IS_VITALICIO_EDITION, usePlan, type PlanId } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
+import { useUserDb } from '../db/UserDbProvider';
+import { getSetting, setSetting } from '../db/userQueries';
 import type { ThemeColors } from '../theme';
 
 interface Plan {
@@ -15,11 +19,9 @@ interface Plan {
   highlight?: boolean;
   /** Selo no canto do cartão. */
   badge?: { text: string; tone: 'primary' | 'accent' };
-  /** Ainda sem cobrança: o botão mostra "Em breve" fora do modo de teste. */
-  comingSoon?: boolean;
 }
 
-/** Planos do app. Preços e recursos ainda são provisórios: ajuste aqui. */
+/** Planos do app. Os preços cobrados ficam na ponte (ai-proxy/license.js): mude nos dois. */
 const PLANS: Plan[] = [
   {
     id: 'base',
@@ -33,7 +35,6 @@ const PLANS: Plan[] = [
     id: 'premium',
     name: 'Premium',
     price: 'R$ 19,90/mês',
-    comingSoon: true,
     tagline: 'Para quem prega toda semana.',
     icon: 'star-outline',
     highlight: true,
@@ -49,7 +50,6 @@ const PLANS: Plan[] = [
     id: 'pro',
     name: 'Pro',
     price: 'R$ 49,90/mês',
-    comingSoon: true,
     tagline: 'Para pastores e ministérios.',
     icon: 'diamond-outline',
     features: [
@@ -67,26 +67,121 @@ const PLANS: Plan[] = [
     name: 'Vitalício',
     price: 'R$ 497',
     badge: { text: 'Oferta de Fundador', tone: 'accent' },
-    comingSoon: true,
     tagline: 'Pague uma vez e use para sempre.',
     icon: 'infinite-outline',
-    features: [
-      'Tudo do plano Pro',
-      'Pagamento único, sem mensalidade',
-      'Novidades futuras incluídas',
-    ],
+    features: ['Tudo do plano Pro', 'Pagamento único, sem mensalidade', 'Novidades futuras incluídas'],
   },
 ];
+
+const PLAN_NAMES: Record<PlanId, string> = { base: 'Base', premium: 'Premium', pro: 'Pro', vitalicio: 'Vitalício' };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+type Notice = { tone: 'ok' | 'error'; text: string } | null;
 
 export function PlansScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { plan: current, setPlan } = usePlan();
-  // Ainda não há cobrança: na versão de desenvolvimento, os botões trocam o plano para testar.
+  const db = useUserDb();
+  const { plan: current, license, setPlan, saveLicense, activate } = usePlan();
+  // Na versão de desenvolvimento, os botões trocam o plano sem pagar, para testar.
   const testMode = __DEV__ && !IS_VITALICIO_EDITION;
 
+  const [email, setEmail] = useState('');
+  const [pending, setPending] = useState<PendingPayment | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeText, setCodeText] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    getSetting(db, PENDING_PAYMENT_KEY)
+      .then((raw) => {
+        if (!cancelled) setPending(parsePendingPayment(raw));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [db]);
+
+  function keepPending(next: PendingPayment | null) {
+    setPending(next);
+    setSetting(db, PENDING_PAYMENT_KEY, next ? JSON.stringify(next) : '').catch(() => {});
+  }
+
+  async function handleBuy(planId: PaidPlan, renew: boolean) {
+    const typed = email.trim();
+    if (!EMAIL.test(typed)) {
+      setNotice({ tone: 'error', text: 'Digite o seu e-mail no campo acima para receber o recibo e recuperar a assinatura.' });
+      return;
+    }
+    setBusy(planId);
+    setNotice(null);
+    try {
+      const charge = await startPayment(planId, typed, renew ? license?.code : undefined);
+      keepPending({ chargeId: charge.chargeId, claim: charge.claim, plan: planId });
+      setNotice({ tone: 'ok', text: 'Abrimos o pagamento do PicPay. Depois de pagar, volte aqui e toque em "Já paguei".' });
+      await Linking.openURL(charge.checkoutUrl);
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof BillingError ? error.message : 'Não foi possível abrir o pagamento.' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCheckPayment() {
+    if (!pending) return;
+    setBusy('status');
+    setNotice(null);
+    try {
+      const result = await paymentStatus(pending.chargeId, pending.claim);
+      if (result.status === 'paid') {
+        saveLicense(result.license);
+        keepPending(null);
+        setNotice({
+          tone: 'ok',
+          text: `Pagamento confirmado! Seu plano ${PLAN_NAMES[result.license.plan]} já está ativo. Guarde o código ${result.license.code} para usar em outro aparelho.`,
+        });
+      } else {
+        setNotice({ tone: 'error', text: 'Ainda não recebemos a confirmação do PicPay. Pode levar alguns instantes: tente de novo daqui a pouco.' });
+      }
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof BillingError ? error.message : 'Não foi possível conferir agora.' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleActivate() {
+    setBusy('code');
+    setNotice(null);
+    try {
+      const found = await activate(codeText);
+      if (found) {
+        setCodeOpen(false);
+        setCodeText('');
+        setNotice({ tone: 'ok', text: `Código ativado: plano ${PLAN_NAMES[found.plan]}.` });
+      } else {
+        setNotice({ tone: 'error', text: 'Código não encontrado ou vencido. Confira as letras e tente de novo.' });
+      }
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof BillingError ? error.message : 'Não foi possível ativar agora.' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const canRenew = renewalDue(license);
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>Escolha o plano que acompanha o seu ministério.</Text>
       {IS_VITALICIO_EDITION ? (
         <Text style={styles.founderNote}>
@@ -97,8 +192,87 @@ export function PlansScreen() {
         <Text style={styles.testNote}>Modo de teste: toque em um plano para usá-lo sem pagar.</Text>
       ) : null}
 
+      {license && !IS_VITALICIO_EDITION ? (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Sua assinatura: {PLAN_NAMES[license.plan]}</Text>
+          <Text style={styles.panelText}>
+            {license.expiresAt
+              ? `${current === 'base' ? 'Venceu' : 'Vale até'} ${formatDate(license.expiresAt)}.`
+              : 'Vitalício: não vence.'}{' '}
+            Código: <Text style={styles.code}>{license.code}</Text>
+          </Text>
+        </View>
+      ) : null}
+
+      {pending && !IS_VITALICIO_EDITION ? (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Pagamento do plano {PLAN_NAMES[pending.plan]} em andamento</Text>
+          <Text style={styles.panelText}>Depois de pagar no PicPay, toque em "Já paguei" para liberar o plano.</Text>
+          <View style={styles.row}>
+            <Pressable
+              onPress={handleCheckPayment}
+              disabled={busy !== null}
+              style={({ pressed }) => [styles.smallButton, styles.buttonPrimary, pressed && styles.pressed]}
+            >
+              {busy === 'status' ? (
+                <ActivityIndicator color={colors.surface} />
+              ) : (
+                <Text style={styles.buttonTextPrimary}>Já paguei</Text>
+              )}
+            </Pressable>
+            <Pressable
+              onPress={() => keepPending(null)}
+              disabled={busy !== null}
+              style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.buttonText}>Cancelar</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {!IS_VITALICIO_EDITION && !testMode ? (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Seu e-mail</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="voce@exemplo.com"
+            placeholderTextColor={colors.textSecondary}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+          />
+          <Text style={styles.hint}>
+            Usado só para a assinatura. O pagamento é feito no PicPay, por Pix ou cartão: o app não vê os dados do seu
+            cartão.
+          </Text>
+        </View>
+      ) : null}
+
+      {notice ? (
+        <Text style={[styles.notice, notice.tone === 'error' ? styles.noticeError : styles.noticeOk]}>{notice.text}</Text>
+      ) : null}
+
       {PLANS.map((plan) => {
         const isCurrent = plan.id === current;
+        const renew = isCurrent && canRenew;
+        const paid = plan.id !== 'base';
+        const label = testMode
+          ? isCurrent
+            ? 'Seu plano atual'
+            : 'Usar este plano (teste)'
+          : renew
+            ? 'Renovar por mais 30 dias'
+            : isCurrent
+              ? 'Seu plano atual'
+              : paid
+                ? 'Assinar'
+                : 'Incluído';
+        const disabled = busy !== null || IS_VITALICIO_EDITION || (!testMode && ((isCurrent && !renew) || !paid));
+        const primary = (plan.highlight && !isCurrent) || renew;
         return (
           <View key={plan.id} style={[styles.card, plan.highlight && styles.cardHighlight]}>
             {plan.badge ? (
@@ -128,29 +302,53 @@ export function PlansScreen() {
             </View>
 
             <Pressable
-              disabled={isCurrent || (!testMode && plan.comingSoon)}
-              onPress={() => setPlan(plan.id as PlanId)}
-              style={({ pressed }) => [
-                styles.button,
-                plan.highlight && !isCurrent && styles.buttonPrimary,
-                pressed && styles.pressed,
-              ]}
+              disabled={disabled}
+              onPress={() => (testMode ? setPlan(plan.id) : handleBuy(plan.id as PaidPlan, renew))}
+              style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, pressed && styles.pressed]}
             >
-              <Text
-                style={[styles.buttonText, plan.highlight && !isCurrent && styles.buttonTextPrimary]}
-              >
-                {isCurrent
-                  ? 'Seu plano atual'
-                  : testMode
-                    ? 'Usar este plano (teste)'
-                    : plan.comingSoon
-                      ? 'Em breve'
-                      : 'Assinar'}
-              </Text>
+              {busy === plan.id ? (
+                <ActivityIndicator color={primary ? colors.surface : colors.primary} />
+              ) : (
+                <Text style={[styles.buttonText, primary && styles.buttonTextPrimary]}>{label}</Text>
+              )}
             </Pressable>
           </View>
         );
       })}
+
+      {!IS_VITALICIO_EDITION ? (
+        <View style={styles.panel}>
+          {codeOpen ? (
+            <>
+              <Text style={styles.panelTitle}>Ativar um código</Text>
+              <TextInput
+                style={styles.input}
+                value={codeText}
+                onChangeText={setCodeText}
+                placeholder="ABCD-EFGH-JKMN-PQRS"
+                placeholderTextColor={colors.textSecondary}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
+              <Pressable
+                onPress={handleActivate}
+                disabled={busy !== null || !codeText.trim()}
+                style={({ pressed }) => [styles.button, styles.buttonPrimary, pressed && styles.pressed]}
+              >
+                {busy === 'code' ? (
+                  <ActivityIndicator color={colors.surface} />
+                ) : (
+                  <Text style={styles.buttonTextPrimary}>Ativar</Text>
+                )}
+              </Pressable>
+            </>
+          ) : (
+            <Pressable onPress={() => setCodeOpen(true)} style={({ pressed }) => pressed && styles.pressed}>
+              <Text style={styles.link}>Já assinei em outro aparelho: tenho um código</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -178,6 +376,41 @@ function createStyles(colors: ThemeColors) {
       padding: 12,
       overflow: 'hidden',
     },
+    panel: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 14,
+      gap: 8,
+    },
+    panelTitle: { fontSize: 15, fontWeight: '800', color: colors.textPrimary },
+    panelText: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+    code: { fontWeight: '800', color: colors.textPrimary, letterSpacing: 1 },
+    hint: { fontSize: 12, lineHeight: 17, color: colors.textSecondary },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 15,
+      color: colors.textPrimary,
+      backgroundColor: colors.background,
+    },
+    row: { flexDirection: 'row', gap: 10 },
+    smallButton: {
+      flex: 1,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 10,
+      alignItems: 'center',
+    },
+    notice: { fontSize: 14, lineHeight: 20, borderRadius: 12, padding: 12, overflow: 'hidden' },
+    noticeOk: { color: colors.primary, backgroundColor: colors.surfaceAlt },
+    noticeError: { color: colors.danger, backgroundColor: colors.surfaceAlt },
+    link: { fontSize: 14, fontWeight: '700', color: colors.primary, textAlign: 'center' },
     card: {
       backgroundColor: colors.surface,
       borderRadius: 16,
@@ -222,7 +455,7 @@ function createStyles(colors: ThemeColors) {
     },
     buttonPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
     buttonText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
-    buttonTextPrimary: { color: colors.surface },
+    buttonTextPrimary: { fontSize: 14, fontWeight: '700', color: colors.surface },
     pressed: { opacity: 0.7 },
   });
 }
