@@ -457,9 +457,10 @@ export default function RichNoteEditor({
     };
     const onPaste = (event: ClipboardEvent) => {
       // Cola só o texto, para não trazer cores e fontes de outros lugares.
-      const text = event.clipboardData?.getData('text/plain');
-      if (text == null) return;
+      // Sem texto (ex.: só imagem), não cola nada: o padrão do navegador traria o HTML de fora.
       event.preventDefault();
+      const text = event.clipboardData?.getData('text/plain');
+      if (!text) return;
       document.execCommand('insertText', false, text);
     };
     const onDrop = (event: DragEvent) => {
