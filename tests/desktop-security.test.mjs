@@ -86,3 +86,27 @@ test('política de conteúdo bloqueia plugins, formulários e moldura', () => {
   assert.match(CONTENT_SECURITY_POLICY, /frame-ancestors 'none'/);
   assert.match(CONTENT_SECURITY_POLICY, /base-uri 'self'/);
 });
+
+test('servidor local: sempre a mesma porta (os dados do app ficam presos à porta)', async () => {
+  const http = require('node:http');
+  const { APP_PORT, listenPreferred } = require('../desktop/security.js');
+  assert.equal(typeof APP_PORT, 'number');
+
+  // Porta livre: usa a porta fixa.
+  const livre = http.createServer();
+  const portaLivre = await new Promise((r) => {
+    const s = http.createServer().listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => r(p));
+    });
+  });
+  const a = await listenPreferred(livre, portaLivre);
+  assert.deepEqual(a, { port: portaLivre, fallback: false });
+
+  // Porta ocupada: sobe em outra porta e avisa, em vez de não abrir.
+  const outro = http.createServer();
+  const b = await listenPreferred(outro, portaLivre);
+  assert.equal(b.fallback, true);
+  assert.notEqual(b.port, portaLivre);
+  await Promise.all([livre, outro].map((s) => new Promise((r) => s.close(r))));
+});

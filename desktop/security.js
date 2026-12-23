@@ -73,7 +73,39 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+/**
+ * Porta fixa do servidor local. As anotações ficam guardadas no navegador do app, separadas
+ * por endereço (e a porta faz parte do endereço): com porta aleatória, cada vez que o app abria
+ * era um armazenamento novo e vazio.
+ */
+const APP_PORT = 47815;
+
+/** Sobe o servidor na porta fixa; se ela estiver ocupada, numa porta livre (e avisa). */
+function listenPreferred(server, port = APP_PORT, host = '127.0.0.1') {
+  return new Promise((resolve, reject) => {
+    const onListening = () => {
+      server.off('error', onError);
+      resolve({ port: server.address().port, fallback: false });
+    };
+    const onError = (error) => {
+      // Sem isso, o aviso da 1ª tentativa dispararia também na 2ª, com fallback: false.
+      server.off('listening', onListening);
+      if (error.code !== 'EADDRINUSE') return reject(error);
+      server.once('error', reject);
+      server.listen(0, host, () => {
+        server.off('error', reject);
+        resolve({ port: server.address().port, fallback: true });
+      });
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, host);
+  });
+}
+
 module.exports = {
+  APP_PORT,
+  listenPreferred,
   CONTENT_SECURITY_POLICY,
   isSafeExternalUrl,
   isAppUrl,
