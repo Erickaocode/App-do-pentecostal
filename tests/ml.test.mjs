@@ -298,8 +298,8 @@ describe('tipo da anotação', () => {
       const examples = { ...INTENT_EXAMPLES, [intent]: INTENT_EXAMPLES[intent].filter((s) => s !== sentence) };
       if (predictIntent(trainIntentModel(examples), sentence) === intent) hits += 1;
     }
-    // Seis tipos: o acaso daria 17%.
-    assert.ok(hits / all.length >= 0.4, `acertou ${hits} de ${all.length}`);
+    // Seis tipos: o acaso daria 17%; com as palavras-gatilho, hoje ~75%.
+    assert.ok(hits / all.length >= 0.7, `acertou ${hits} de ${all.length}`);
   });
 
   test('todo tipo tem rótulo e orientação para a IA', () => {
