@@ -314,7 +314,14 @@ export function NoteEditorScreen({ route, navigation }: Props) {
   useEffect(() => {
     if (!loaded) return;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') persist();
+      if (state === 'active') return;
+      persist();
+      if (state === 'background') {
+        // O editor segura as últimas letras um instante: manda agora e salva de novo,
+        // porque o sistema pode fechar o app em segundo plano.
+        editorRef.current?.run('blur', null);
+        setTimeout(persist, LEAVE_FLUSH_MS);
+      }
     });
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
       if (leavingRef.current) return;
