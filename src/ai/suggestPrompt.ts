@@ -19,7 +19,12 @@ export interface SuggestPromptInput {
 
 /** Tira as marcas da anotação de dentro do texto, para ninguém "fechar" a anotação antes da hora. */
 export function fenceNote(text: string): string {
-  const clean = text.slice(0, MAX_NOTE_CHARS).replace(/<\/?\s*anotacao\s*>/gi, '');
+  // Repete até não sobrar nada: "</anot</anotacao>acao>" vira "</anotacao>" depois de uma passada.
+  let clean = text.slice(0, MAX_NOTE_CHARS);
+  for (let before = ''; before !== clean; ) {
+    before = clean;
+    clean = clean.replace(/<\s*\/?\s*anotacao\s*>/gi, '');
+  }
   return `<anotacao>\n${clean}\n</anotacao>`;
 }
 
