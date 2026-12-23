@@ -44,22 +44,33 @@ const MAX_JSON_BYTES = 64 * 1024;
 /**
  * Lê o corpo até `maxBytes` e para de receber assim que passa (mesmo sem Content-Length,
  * num envio em pedaços). Devolve null quando o corpo é grande demais.
+ * Com o tamanho anunciado, guarda tudo num espaço só, reservado de uma vez: juntar os pedaços
+ * no fim usaria o dobro da memória (um PDF de 50 MB passaria do limite do Worker).
  */
-async function readLimited(request, maxBytes) {
+async function readLimited(request, maxBytes, sizeHint = 0) {
   if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
+  let buffer = sizeHint > 0 && sizeHint <= maxBytes ? new Uint8Array(sizeHint) : null;
   const chunks = [];
   let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
+    if (total + value.byteLength > maxBytes) {
       await reader.cancel().catch(() => {});
       return null;
     }
-    chunks.push(value);
+    if (buffer && total + value.byteLength <= buffer.byteLength) {
+      buffer.set(value, total);
+    } else {
+      // Veio mais do que o anunciado: segue juntando os pedaços do jeito comum.
+      if (buffer) chunks.push(buffer.subarray(0, total));
+      buffer = null;
+      chunks.push(value);
+    }
+    total += value.byteLength;
   }
+  if (buffer) return buffer.subarray(0, total);
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
@@ -228,7 +239,7 @@ async function uploadPdf(request, env, cors) {
     return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
   }
   // Para de receber assim que passa de 50 MB, mesmo num envio sem Content-Length.
-  const bytes = await readLimited(request, MAX_PDF_BYTES).catch(() => new Uint8Array(0));
+  const bytes = await readLimited(request, MAX_PDF_BYTES, declared).catch(() => new Uint8Array(0));
   if (bytes === null) {
     return reply(413, { error: 'O PDF passa de 50 MB. Tente uma versão menor do livro.' }, cors);
   }
