@@ -142,3 +142,23 @@ describe('plano que vale no aparelho', async () => {
     setActiveLicenseCode(null);
   });
 });
+
+describe('renovação', async () => {
+  const { renewalDue } = await import('../src/billing/license.ts');
+  const lic = (plan, expiresAt) => ({ code: 'ABCD-EFGH-JKMN-PQRS', plan, expiresAt, checkedAt: '2026-12-01T00:00:00.000Z' });
+  const now = new Date('2026-12-22T12:00:00Z');
+
+  test('aparece a 5 dias ou menos do vencimento', () => {
+    assert.equal(renewalDue(lic('pro', '2026-12-27T12:00:00.000Z'), now), true);
+    assert.equal(renewalDue(lic('pro', '2026-12-28T13:00:00.000Z'), now), false);
+  });
+
+  test('vencida também pode renovar', () => {
+    assert.equal(renewalDue(lic('premium', '2026-12-01T00:00:00.000Z'), now), true);
+  });
+
+  test('Vitalício e sem licença nunca renovam', () => {
+    assert.equal(renewalDue(lic('vitalicio', null), now), false);
+    assert.equal(renewalDue(null, now), false);
+  });
+});

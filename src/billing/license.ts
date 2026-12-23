@@ -66,3 +66,12 @@ export function setActiveLicenseCode(code: string | null): void {
 export function licenseHeader(): Record<string, string> {
   return activeCode ? { 'X-License': activeCode } : {};
 }
+
+/** A partir de quantos dias antes do vencimento a tela oferece "Renovar". */
+const RENEW_WINDOW_MS = 5 * 24 * 60 * 60 * 1000;
+
+/** Hora de renovar: mensal a 5 dias ou menos de vencer (ou já vencido). */
+export function renewalDue(license: StoredLicense | null, now: Date = new Date()): boolean {
+  if (!license?.expiresAt) return false;
+  return Date.parse(license.expiresAt) - now.getTime() <= RENEW_WINDOW_MS;
+}
