@@ -4,7 +4,7 @@ import type { SuggestionItem } from '../suggest/suggestVerses';
 import { aiChat, type AiEngine } from './engine';
 import { asList, asText, parseJsonLoose } from './ollama';
 import { resolveReferences } from './outline';
-import { buildSuggestMessages } from './suggestPrompt';
+import { buildSuggestMessages, MAX_NOTE_CHARS } from './suggestPrompt';
 
 interface AiAnswer {
   versiculos?: unknown;
@@ -33,7 +33,8 @@ export async function aiSuggestVerses(
       temperature: 0.4,
       onAnswered,
       cache: true,
-      task: { name: 'suggest', input: { text, intent, profile, themeHints } },
+      // Só o começo vai: a ponte usa no máximo MAX_NOTE_CHARS.
+      task: { name: 'suggest', input: { text: text.slice(0, MAX_NOTE_CHARS), intent, profile, themeHints } },
     }
   );
   const data = parseJsonLoose<AiAnswer>(answer);
