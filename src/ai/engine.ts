@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '../db/userQueries';
 import { getCached, requestKey, setCached } from './cache';
+import { cloudChatBody, type AiTask } from './cloudRequest';
 import { asText, loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
 
 /**
@@ -106,10 +107,9 @@ const RETRY_DELAY_MS = 1200;
 
 class RetriableError extends AiError {}
 
-async function cloudChat(
-  messages: ChatMessage[],
-  options: { json?: boolean; temperature?: number }
-): Promise<string> {
+type CloudOptions = { json?: boolean; temperature?: number; task?: AiTask };
+
+async function cloudChat(messages: ChatMessage[], options: CloudOptions): Promise<string> {
   try {
     return await cloudChatOnce(messages, options);
   } catch (error) {
@@ -119,17 +119,14 @@ async function cloudChat(
   }
 }
 
-async function cloudChatOnce(
-  messages: ChatMessage[],
-  options: { json?: boolean; temperature?: number }
-): Promise<string> {
+async function cloudChatOnce(messages: ChatMessage[], options: CloudOptions): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLOUD_TIMEOUT_MS);
   try {
     const res = await fetch(cloudUrl('/chat'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, json: !!options.json, temperature: options.temperature }),
+      body: JSON.stringify(cloudChatBody(messages, options)),
       signal: controller.signal,
     });
     const data = (await res.json().catch(() => null)) as { content?: unknown; error?: unknown } | null;
@@ -158,6 +155,8 @@ export async function aiChat(
     onAnswered?: (via: 'cloud' | 'ollama') => void;
     /** Repete a resposta guardada para o mesmo pedido (não chama `onAnswered` nem gasta cota). */
     cache?: boolean;
+    /** Na nuvem, vai a tarefa e a ponte monta o pedido; o Ollama usa `messages`. */
+    task?: AiTask;
   } = {}
 ): Promise<string> {
   const { onAnswered, cache, ...chatOptions } = options;
@@ -169,15 +168,20 @@ export async function aiChat(
   return answer;
 }
 
+/** O Ollama não conhece as tarefas: recebe só o formato e a temperatura. */
+function ollamaOptions({ json, temperature }: CloudOptions): { json?: boolean; temperature?: number } {
+  return { json, temperature };
+}
+
 async function answerWith(
   engine: AiEngine,
   messages: ChatMessage[],
-  chatOptions: { json?: boolean; temperature?: number },
+  chatOptions: CloudOptions,
   onAnswered?: (via: 'cloud' | 'ollama') => void
 ): Promise<string> {
   if (engine.kind === 'ollama') {
     try {
-      const answer = await ollamaChat(engine.config, messages, chatOptions);
+      const answer = await ollamaChat(engine.config, messages, ollamaOptions(chatOptions));
       onAnswered?.('ollama');
       return answer;
     } catch (error) {
@@ -191,7 +195,7 @@ async function answerWith(
   } catch (error) {
     if (!engine.backup) throw error;
     try {
-      const answer = await ollamaChat(engine.backup, messages, chatOptions);
+      const answer = await ollamaChat(engine.backup, messages, ollamaOptions(chatOptions));
       onAnswered?.('ollama');
       return answer;
     } catch {
