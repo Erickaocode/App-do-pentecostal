@@ -99,6 +99,7 @@ export function findReferences(
       const verse = verseWord !== undefined && /^\d{1,3}$/.test(verseWord) ? Number(verseWord) : null;
       if (!Number.isInteger(chapter) || chapter < 1 || !/^\d{1,3}$/.test(words[i + size])) continue;
       if (!pattern.isName && verse === null) continue;
+      if (verse === 0) continue; // "Jo 3:0" não existe
       let endVerse: number | null = null;
       const rangeWord = words[i + size + 2];
       const endWord = words[i + size + 3];

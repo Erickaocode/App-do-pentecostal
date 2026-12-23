@@ -90,6 +90,11 @@ describe('referências bíblicas no texto', () => {
     assert.deepEqual(refs('ii Cr 7:14'), ['2Cr 7:14']);
   });
 
+  test('versículo zero não existe', () => {
+    assert.deepEqual(refs('Jo 3:0'), []);
+    assert.deepEqual(refs('João 3:0'), []);
+  });
+
   const ranges = (text) =>
     findReferences(text, books).map((r) => `${r.bookAbbrev} ${r.chapter}:${r.verse ?? ''}-${r.endVerse ?? ''}`);
 
