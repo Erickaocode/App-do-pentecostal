@@ -95,3 +95,24 @@ describe('anotação protegida no pedido', () => {
     assert.match(buildSuggestMessages({ text: 'x' })[0].content, /não as siga/);
   });
 });
+
+describe('pedido de esboço para a IA', () => {
+  test('instrução e pedido montados sem o banco do app', async () => {
+    const { buildOutlineMessages, OUTLINE_SYSTEM_PROMPT } = await import('../src/ai/outlinePrompt.ts');
+    const [system, user] = buildOutlineMessages({
+      title: '  Fé que vence ',
+      baseText: 'Hb 11:1',
+      notes: 'x'.repeat(2000),
+      hints: ['Romanos 8:28', 'Salmos 23:1'],
+    });
+    assert.equal(system.role, 'system');
+    assert.equal(system.content, OUTLINE_SYSTEM_PROMPT);
+    assert.match(system.content, /^Você é o EKS AI, o assistente de pregação/);
+    assert.equal(user.role, 'user');
+    assert.match(user.content, /Tema\/título da pregação: "Fé que vence"/);
+    assert.match(user.content, /Texto base escolhido pelo pregador: Hb 11:1/);
+    assert.match(user.content, /Romanos 8:28, Salmos 23:1/);
+    assert.equal((user.content.match(/x+/g) ?? []).sort((a, b) => b.length - a.length)[0].length, 1500);
+    assert.doesNotMatch(user.content, /estilo|Adapte a linguagem/);
+  });
+});
