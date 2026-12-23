@@ -42,5 +42,9 @@ Validação cruzada "deixa um de fora" com as frases de exemplo. Em 18/dez/2026:
 temas: 48% e 60%. Os testes `generaliza` em `tests/ml.test.mjs` falham se o 1º palpite cair
 abaixo de 45% ou o top 3 abaixo de 58%.
 
+Tipo da anotação: 41,5% em 18/dez/2026; em 22/dez/2026, com palavras-gatilho por tipo
+(`INTENT_TRIGGERS` em `intent.ts`), 76% (cerca de 66% sem contar as palavras que também aparecem
+nas frases de exemplo, que é a estimativa mais honesta). O teste falha abaixo de 70%.
+
 Para melhorar: mais frases em `examples.ts` (o que mais ajuda), mais sinônimos em
 `vocabulary.ts` (o teste confere se cada palavra existe na Bíblia do app) e rodar a avaliação.
