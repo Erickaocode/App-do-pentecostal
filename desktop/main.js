@@ -12,6 +12,7 @@ const {
   isAllowedOllamaPath,
   isAllowedHolyricsPath,
   listenPreferred,
+  isLocalNetworkHost,
 } = require('./security');
 
 const REPO = 'Erickaocode/App-do-pentecostal';
@@ -172,7 +173,11 @@ ipcMain.handle('holyrics-request', (event, url, body) => {
       reject(new Error('Endereço inválido'));
       return;
     }
-    if (parsed.protocol !== 'http:' || !isAllowedHolyricsPath(parsed.pathname)) {
+    if (
+      parsed.protocol !== 'http:' ||
+      !isAllowedHolyricsPath(parsed.pathname) ||
+      !isLocalNetworkHost(parsed.hostname)
+    ) {
       reject(new Error('Endereço do Holyrics inválido'));
       return;
     }
