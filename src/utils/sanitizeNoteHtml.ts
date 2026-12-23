@@ -31,8 +31,10 @@ const UNSAFE_STYLE =
   /url\s*\(|image-set\s*\(|image\s*\(|cross-fade\s*\(|src\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|\\|position\s*:\s*(fixed|absolute|sticky)/i;
 
 export function isUnsafeStyle(style: string): boolean {
-  return UNSAFE_STYLE.test(style);
+  // "position:/**/fixed" vale como "position:fixed" para o navegador: tira os comentários antes.
+  return UNSAFE_STYLE.test(style.replace(/\/\*[\s\S]*?(\*\/|$)/g, ''));
 }
+
 
 function cleanElement(el: Element): void {
   for (const attr of Array.from(el.attributes)) {
