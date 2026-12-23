@@ -38,7 +38,7 @@
   <h1>Política de Privacidade</h1>
   <p class="updated">Última atualização: 22 de dezembro de 2026</p>
 
-  <p>Esta política explica como o <strong>App do Pentecostal</strong> trata as suas informações. Em resumo: o app não coleta e não compartilha dados pessoais. O único envio acontece quando você mesmo pede ajuda ao assistente de IA na nuvem, como explicado abaixo.</p>
+  <p>Esta política explica como o <strong>App do Pentecostal</strong> trata as suas informações. Em resumo: o app não coleta e não compartilha dados pessoais para usar a Bíblia e as anotações. Os únicos envios acontecem quando você mesmo pede ajuda ao assistente de IA na nuvem ou quando assina um plano, como explicado abaixo.</p>
 
   <h2>Dados que ficam no seu aparelho</h2>
   <p>Os favoritos, grifos e anotações que você cria são salvos apenas no armazenamento local do seu celular ou computador. Eles não são enviados para nenhum servidor e só você tem acesso a eles, exceto o texto que você escolher enviar ao assistente de IA (veja abaixo).</p>
@@ -49,24 +49,29 @@
   <h2>Assistente de IA (opcional)</h2>
   <p>O assistente de anotações pode sugerir versículos e montar esboços de pregação. Ele tem três modos, que você escolhe no próprio app:</p>
   <ul>
-    <li><strong>EKS AI na nuvem:</strong> só quando você toca para sugerir versículos ou gerar um esboço, o título e o texto da anotação aberta (com os temas que o app identificou nele) são enviados ao Google Gemini, por meio de um servidor intermediário do projeto, apenas para gerar a resposta. O servidor intermediário não grava o texto; o Google trata o texto conforme a <a href="https://ai.google.dev/gemini-api/terms">política dele</a>. Hoje o projeto usa o plano gratuito da API do Gemini, no qual o Google pode usar o que é enviado para melhorar os serviços dele, inclusive com revisão por pessoas. Se você ativar "Escrever no meu estilo", trechos de até 3 anotações suas também são enviados. Antes do primeiro uso o app pede o seu aceite.</li>
+    <li><strong>EKS AI na nuvem:</strong> só quando você toca para sugerir versículos ou gerar um esboço, o título e o texto da anotação aberta (com os temas que o app identificou nele) são enviados ao Google Gemini, por meio de um servidor intermediário do projeto, apenas para gerar a resposta. Se o Gemini estiver fora do ar ou sobrecarregado, o mesmo texto vai ao Workers AI, a IA da Cloudflare (a empresa que hospeda o servidor intermediário), também só para gerar a resposta. O servidor intermediário não grava o texto; o Google trata o texto conforme a <a href="https://ai.google.dev/gemini-api/terms">política dele</a>. Hoje o projeto usa o plano gratuito da API do Gemini, no qual o Google pode usar o que é enviado para melhorar os serviços dele, inclusive com revisão por pessoas. Se você ativar "Escrever no meu estilo", trechos de até 3 anotações suas também são enviados. Antes do primeiro uso o app pede o seu aceite.</li>
     <li><strong>Livros em PDF:</strong> quando você envia um livro na aba Livros, o arquivo PDF inteiro vai ao Google Gemini, pelo mesmo servidor intermediário, para o EKS AI responder perguntas sobre ele. O Google guarda o arquivo por até 48 horas e depois o apaga sozinho; ao remover o livro no app, o pedido de exclusão é enviado na hora. Envie apenas livros que você tem o direito de usar.</li>
     <li><strong>Ollama:</strong> o texto vai apenas para o computador que você configurar, na sua própria rede.</li>
     <li><strong>Desligada:</strong> nada é enviado; as sugestões são montadas no aparelho.</li>
   </ul>
   <p>Evite colocar dados pessoais sensíveis (de você ou de outras pessoas) em textos que serão enviados à IA na nuvem.</p>
 
+  <h2>Assinaturas</h2>
+  <p>Os planos Premium, Pro e Vitalício são opcionais. Ao assinar, você informa um e-mail. Esse e-mail e o código de licença que o app recebe ficam guardados no servidor intermediário do projeto, na Cloudflare, só para confirmar o seu plano, permitir a renovação e ativar o plano em outro aparelho. Eles não são usados para propaganda nem compartilhados com mais ninguém.</p>
+  <p>O pagamento (Pix ou cartão) é feito na página do PicPay, que trata os seus dados conforme a política de privacidade do próprio PicPay. O app e o servidor intermediário não veem os dados do seu cartão nem da sua conta; recebem do PicPay apenas a confirmação de que o pagamento foi feito.</p>
+  <p>Para apagar o e-mail e o código guardados, peça pela página do projeto (veja "Alterações e contato"), informando o código de licença.</p>
+
   <h2>Dados que não coletamos</h2>
-  <p>O app não pede cadastro, não usa sua localização, contatos, câmera ou microfone, não exibe anúncios e não usa ferramentas de análise ou rastreamento. Ele funciona sem internet; só o assistente de IA na nuvem precisa de conexão.</p>
+  <p>O app não pede cadastro (só o e-mail de quem assina um plano), não usa sua localização, contatos, câmera ou microfone, não exibe anúncios e não usa ferramentas de análise ou rastreamento. Ele funciona sem internet; só o assistente de IA na nuvem e a assinatura precisam de conexão.</p>
 
   <h2>Compartilhamento com terceiros</h2>
-  <p>Nenhum dado é vendido. O único compartilhamento é o texto enviado ao serviço de IA quando você usa o assistente na nuvem, apenas para gerar a resposta.</p>
+  <p>Nenhum dado é vendido. Os únicos compartilhamentos são o texto enviado aos serviços de IA quando você usa o assistente na nuvem, apenas para gerar a resposta, e o pagamento feito no PicPay quando você assina um plano.</p>
 
   <h2>Exclusão dos dados</h2>
-  <p>Para apagar todos os seus dados, basta limpar os dados do app nas configurações do sistema ou desinstalá-lo.</p>
+  <p>Para apagar todos os seus dados do aparelho, basta limpar os dados do app nas configurações do sistema ou desinstalá-lo. Se você assinou um plano, o e-mail e o código guardados no servidor podem ser apagados a seu pedido (veja "Assinaturas").</p>
 
   <h2>Crianças</h2>
-  <p>O app pode ser usado por pessoas de qualquer idade, já que não coleta informações pessoais. Recomendamos que menores usem o assistente de IA na nuvem com acompanhamento de um responsável.</p>
+  <p>O app pode ser usado por pessoas de qualquer idade, já que não coleta informações pessoais para o uso comum. Recomendamos que menores usem o assistente de IA na nuvem com acompanhamento de um responsável.</p>
 
   <h2>Texto bíblico</h2>
   <p>O texto bíblico usado é o da Bíblia Livre, distribuída sob licença livre.</p>
