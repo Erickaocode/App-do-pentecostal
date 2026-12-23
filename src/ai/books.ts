@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { getSetting, setSetting } from '../db/userQueries';
 import { escapeHtml } from '../utils/noteFormat';
 import { insightsPrompt, parseInsights, type BookInsights } from './bookInsights';
+import { licenseHeader } from '../billing/license';
 import { AiError, cloudUrl } from './engine';
 import { asText } from './ollama';
 
@@ -80,6 +81,7 @@ export async function uploadBook(asset: DocumentPickerAsset): Promise<BookFile> 
   const headers = {
     'Content-Type': 'application/pdf',
     'X-File-Name': encodeURIComponent(asset.name || 'livro.pdf'),
+    ...licenseHeader(),
   };
   let status: number;
   let body: string;
@@ -239,7 +241,7 @@ async function postAsk(
   try {
     const res = await fetch(cloudUrl('/pdf/ask'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...licenseHeader() },
       body: JSON.stringify({ file: book.file, system, prompt, history }),
       signal: controller.signal,
     });
@@ -295,7 +297,7 @@ export async function askBookInsights(
 export function deleteBook(book: BookFile): void {
   fetch(cloudUrl('/pdf/delete'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...licenseHeader() },
     body: JSON.stringify({ file: book.file }),
   }).catch(() => {});
 }

@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '../db/userQueries';
 import { getCached, requestKey, setCached } from './cache';
+import { licenseHeader } from '../billing/license';
 import { cloudChatBody, type AiTask } from './cloudRequest';
 import { asText, loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
 
@@ -115,7 +116,7 @@ async function cloudChatOnce(messages: ChatMessage[], options: CloudOptions): Pr
   try {
     const res = await fetch(cloudUrl('/chat'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...licenseHeader() },
       body: JSON.stringify(cloudChatBody(messages, options)),
       signal: controller.signal,
     });
