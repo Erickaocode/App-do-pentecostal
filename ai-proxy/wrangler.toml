@@ -25,6 +25,9 @@ APP_KEY = "fJ0Nu_trUGqli34C"
 REQUIRE_APP_KEY = "false"
 # "true" quando todos usarem a versão que manda a tarefa (task) em vez das mensagens prontas.
 REQUIRE_TASKS = "false"
+# "true" só depois que os convidados do Vitalício receberem códigos (POST /admin/license):
+# aí o esboço e os livros exigem Pro, e as sugestões na nuvem exigem um plano pago.
+REQUIRE_LICENSE = "false"
 
 # Workers AI: a IA da própria Cloudflare, na mesma conta.
 [ai]
