@@ -10,6 +10,7 @@ import {
   purchaseFor,
   type PendingPayment,
 } from '../billing/license';
+import { manualPaymentLink, PAYMENT_MODE } from '../billing/paymentLinks';
 import { IS_VITALICIO_EDITION, usePlan, type PlanId } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
 import { useUserDb } from '../db/UserDbProvider';
@@ -125,7 +126,27 @@ export function PlansScreen() {
     setSetting(db, PENDING_PAYMENT_KEY, next.length ? JSON.stringify(next) : '').catch(() => {});
   }
 
+  /** Modo manual: abre o link fixo do plano; o código chega depois, no e-mail usado no PicPay. */
+  async function handleManualBuy(planId: PaidPlan, renewing: boolean) {
+    setNotice(null);
+    try {
+      await Linking.openURL(manualPaymentLink(planId));
+      setNotice({
+        tone: 'ok',
+        text: renewing
+          ? 'Abrimos o pagamento do PicPay. Use o mesmo e-mail da sua assinatura: assim o seu código atual ganha mais 30 dias.'
+          : 'Abrimos o pagamento do PicPay. Assim que o pagamento for confirmado, você recebe o código de ativação no e-mail que usou no PicPay. Depois é só tocar em "tenho um código", aqui embaixo.',
+      });
+    } catch {
+      setNotice({ tone: 'error', text: 'Não foi possível abrir o pagamento.' });
+    }
+  }
+
   async function handleBuy(planId: PaidPlan, code?: string) {
+    if (PAYMENT_MODE === 'manual') {
+      await handleManualBuy(planId, purchaseFor(planId, license).action === 'renew');
+      return;
+    }
     const typed = email.trim();
     if (!EMAIL.test(typed)) {
       setNotice({ tone: 'error', text: 'Digite o seu e-mail no campo acima para receber o recibo e recuperar a assinatura.' });
@@ -276,7 +297,18 @@ export function PlansScreen() {
         </View>
       ) : null}
 
-      {!IS_VITALICIO_EDITION && !testMode ? (
+      {!IS_VITALICIO_EDITION && !testMode && PAYMENT_MODE === 'manual' ? (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Como funciona</Text>
+          <Text style={styles.panelText}>
+            Toque em Assinar e pague no PicPay, por Pix ou cartão. Assim que o pagamento for confirmado, você recebe
+            um código de ativação no e-mail que usou no PicPay. Digite o código em "tenho um código", no fim desta
+            página. O app não vê os dados do seu cartão.
+          </Text>
+        </View>
+      ) : null}
+
+      {!IS_VITALICIO_EDITION && !testMode && PAYMENT_MODE === 'auto' ? (
         <View style={styles.panel}>
           <Text style={styles.panelTitle}>Seu e-mail</Text>
           <TextInput
