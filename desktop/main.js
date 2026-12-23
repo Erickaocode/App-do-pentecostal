@@ -435,7 +435,20 @@ async function createWindow() {
   });
 }
 
+// Uma janela só: a segunda cópia brigaria pela porta e abriria um armazenamento vazio.
+const isFirstInstance = app.requestSingleInstanceLock();
+if (!isFirstInstance) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+}
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) return;
   buildMenu();
   createWindow();
 
