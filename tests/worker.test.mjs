@@ -218,6 +218,40 @@ describe('/pdf (envio do livro)', () => {
     assert.ok(sent < 60, `leu ${sent} MB`);
   });
 
+  for (const [nome, anunciado] of [['tamanho certo', 0], ['anunciado a mais', 500], ['anunciado a menos', -500]]) {
+    test(`o livro chega inteiro ao Google (${nome})`, async () => {
+      const pdf = new Uint8Array(3000).map((_, i) => (i < 4 ? '%PDF'.charCodeAt(i) : i % 251));
+      let enviado = null;
+      globalThis.fetch = async (url, init = {}) => {
+        if (String(url).includes('/upload/v1beta/files')) {
+          return new Response('{}', { status: 200, headers: { 'x-goog-upload-url': 'https://upload.test/x' } });
+        }
+        enviado = new Uint8Array(init.body);
+        return new Response(JSON.stringify({ file: { name: 'files/abc', state: 'ACTIVE' } }), { status: 200 });
+      };
+      // Envio em pedaços, com o tamanho anunciado certo ou errado.
+      const pedacos = [pdf.subarray(0, 1000), pdf.subarray(1000, 2000), pdf.subarray(2000)];
+      const stream = new ReadableStream({
+        pull(controller) {
+          const next = pedacos.shift();
+          if (next) controller.enqueue(next);
+          else controller.close();
+        },
+      });
+      const url = new URL('/pdf', BASE);
+      url.searchParams.set('app', APP_KEY);
+      const req = new Request(url, {
+        method: 'POST',
+        body: stream,
+        duplex: 'half',
+        headers: { 'Content-Type': 'application/pdf', 'Content-Length': String(pdf.byteLength + anunciado) },
+      });
+      const res = await worker.fetch(req, makeEnv());
+      assert.equal(res.status, 200);
+      assert.deepEqual(enviado, pdf);
+    });
+  }
+
   test('PDF vazio dá 400', async () => {
     assert.equal((await call('/pdf', { body: new Uint8Array(0), headers: { 'Content-Type': 'application/pdf' } })).status, 400);
   });
