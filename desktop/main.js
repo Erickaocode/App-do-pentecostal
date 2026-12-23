@@ -11,6 +11,7 @@ const {
   isAllowedPermission,
   isAllowedOllamaPath,
   isAllowedHolyricsPath,
+  listenPreferred,
 } = require('./security');
 
 const REPO = 'Erickaocode/App-do-pentecostal';
@@ -327,8 +328,7 @@ function startServer(root) {
       });
     });
 
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve(server));
+    listenPreferred(server).then(({ fallback }) => resolve({ server, fallback }), reject);
   });
 }
 
@@ -371,8 +371,18 @@ let mainWindow = null;
 
 async function createWindow() {
   const root = getWebRoot();
-  const server = await startServer(root);
+  const { server, fallback } = await startServer(root);
   const { port } = server.address();
+  if (fallback) {
+    // Outra porta = outro armazenamento: o que for escrito agora não aparece na próxima vez.
+    dialog.showMessageBox({
+      type: 'warning',
+      title: 'App do Pentecostal',
+      message: 'Outro programa está usando a porta do app.',
+      detail:
+        'O app abriu, mas as anotações feitas agora podem não aparecer da próxima vez. Feche outros programas e abra o app de novo.',
+    });
+  }
   appPort = port;
 
   mainWindow = new BrowserWindow({
