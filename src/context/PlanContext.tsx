@@ -57,10 +57,11 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (IS_VITALICIO_EDITION) return;
+    // A edição Vitalício também carrega a licença: o código do convidado vai nos pedidos à
+    // ponte (quando ela passar a exigir licença), mesmo com o plano já liberado no aparelho.
     let cancelled = false;
     (async () => {
-      if (__DEV__) {
+      if (__DEV__ && !IS_VITALICIO_EDITION) {
         const saved = (await getSetting(db, TEST_PLAN_KEY).catch(() => null)) as PlanId | null;
         if (!cancelled && saved && PLAN_IDS.includes(saved)) setTestPlan(saved);
       }

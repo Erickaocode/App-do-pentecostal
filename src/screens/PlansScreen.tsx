@@ -233,7 +233,7 @@ export function PlansScreen() {
         <Text style={styles.testNote}>Modo de teste: toque em um plano para usá-lo sem pagar.</Text>
       ) : null}
 
-      {license && !IS_VITALICIO_EDITION ? (
+      {license ? (
         <View style={styles.panel}>
           <Text style={styles.panelTitle}>Sua assinatura: {PLAN_NAMES[license.plan]}</Text>
           <Text style={styles.panelText}>
@@ -372,39 +372,39 @@ export function PlansScreen() {
         );
       })}
 
-      {!IS_VITALICIO_EDITION ? (
-        <View style={styles.panel}>
-          {codeOpen ? (
-            <>
-              <Text style={styles.panelTitle}>Ativar um código</Text>
-              <TextInput
-                style={styles.input}
-                value={codeText}
-                onChangeText={setCodeText}
-                placeholder="ABCD-EFGH-JKMN-PQRS"
-                placeholderTextColor={colors.textSecondary}
-                autoCapitalize="characters"
-                autoCorrect={false}
-              />
-              <Pressable
-                onPress={handleActivate}
-                disabled={busy !== null || !codeText.trim()}
-                style={({ pressed }) => [styles.button, styles.buttonPrimary, pressed && styles.pressed]}
-              >
-                {busy === 'code' ? (
-                  <ActivityIndicator color={colors.surface} />
-                ) : (
-                  <Text style={styles.buttonTextPrimary}>Ativar</Text>
-                )}
-              </Pressable>
-            </>
-          ) : (
-            <Pressable onPress={() => setCodeOpen(true)} style={({ pressed }) => pressed && styles.pressed}>
-              <Text style={styles.link}>Já assinei em outro aparelho: tenho um código</Text>
+      <View style={styles.panel}>
+        {codeOpen ? (
+          <>
+            <Text style={styles.panelTitle}>Ativar um código</Text>
+            <TextInput
+              style={styles.input}
+              value={codeText}
+              onChangeText={setCodeText}
+              placeholder="ABCD-EFGH-JKMN-PQRS"
+              placeholderTextColor={colors.textSecondary}
+              autoCapitalize="characters"
+              autoCorrect={false}
+            />
+            <Pressable
+              onPress={handleActivate}
+              disabled={busy !== null || !codeText.trim()}
+              style={({ pressed }) => [styles.button, styles.buttonPrimary, pressed && styles.pressed]}
+            >
+              {busy === 'code' ? (
+                <ActivityIndicator color={colors.surface} />
+              ) : (
+                <Text style={styles.buttonTextPrimary}>Ativar</Text>
+              )}
             </Pressable>
-          )}
-        </View>
-      ) : null}
+          </>
+        ) : (
+          <Pressable onPress={() => setCodeOpen(true)} style={({ pressed }) => pressed && styles.pressed}>
+            <Text style={styles.link}>
+              {IS_VITALICIO_EDITION ? 'Recebi um código de convidado' : 'Já assinei em outro aparelho: tenho um código'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </ScrollView>
   );
 }
