@@ -28,7 +28,13 @@ export async function aiSuggestVerses(
   const answer = await aiChat(
     engine,
     buildSuggestMessages({ text, intent, profile, themeHints }),
-    { json: true, temperature: 0.4, onAnswered, cache: true }
+    {
+      json: true,
+      temperature: 0.4,
+      onAnswered,
+      cache: true,
+      task: { name: 'suggest', input: { text, intent, profile, themeHints } },
+    }
   );
   const data = parseJsonLoose<AiAnswer>(answer);
   const items: SuggestionItem[] = [];
