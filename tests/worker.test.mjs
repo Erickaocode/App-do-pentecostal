@@ -169,6 +169,53 @@ describe('/chat', () => {
   });
 });
 
+describe('tarefas: a ponte monta o pedido', () => {
+  const sentMessages = (calls) => JSON.parse(calls[0].init.body).messages;
+
+  test('sugestão: a instrução vem da ponte, não do app', async () => {
+    const calls = mockUpstream([chatOk]);
+    const res = await call('/chat', { body: { task: 'suggest', input: { text: 'tenho medo do futuro' }, json: true } });
+    assert.equal(res.status, 200);
+    const [system, user] = sentMessages(calls);
+    assert.match(system.content, /^Você é o EKS AI, assistente do App do Pentecostal/);
+    assert.match(user.content, /<anotacao>\ntenho medo do futuro\n<\/anotacao>/);
+  });
+
+  test('esboço: a ponte usa o mesmo pedido do app', async () => {
+    const calls = mockUpstream([chatOk]);
+    await call('/chat', { body: { task: 'outline', input: { title: 'Fé que vence', hints: ['Hebreus 11:1'] } } });
+    const [system, user] = sentMessages(calls);
+    assert.match(system.content, /assistente de pregação/);
+    assert.match(user.content, /Fé que vence/);
+    assert.match(user.content, /Hebreus 11:1/);
+  });
+
+  test('texto longo é cortado no tamanho que o app usa', async () => {
+    const calls = mockUpstream([chatOk]);
+    await call('/chat', { body: { task: 'suggest', input: { text: 'a'.repeat(9000) } } });
+    assert.ok(sentMessages(calls)[1].content.length < 3500);
+  });
+
+  test('tarefa desconhecida ou sem texto dá 400', async () => {
+    mockUpstream([]);
+    assert.equal((await call('/chat', { body: { task: 'poema', input: { text: 'x' } } })).status, 400);
+    assert.equal((await call('/chat', { body: { task: 'suggest', input: {} } })).status, 400);
+    assert.equal((await call('/chat', { body: { task: 'outline', input: 'oi' } })).status, 400);
+  });
+
+  test('pedido antigo (mensagens prontas) passa enquanto REQUIRE_TASKS for false', async () => {
+    mockUpstream([chatOk]);
+    assert.equal((await call('/chat', { body: chatBody })).status, 200);
+  });
+
+  test('com REQUIRE_TASKS ligado, mensagens prontas são recusadas', async () => {
+    mockUpstream([]);
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ REQUIRE_TASKS: 'true' }) });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /Atualize o App do Pentecostal/);
+  });
+});
+
 describe('Workers AI (reserva do Gemini)', () => {
   const quota = { status: 429, body: {} };
   /** Workers AI de mentira: guarda os pedidos e responde o que o teste mandar. */

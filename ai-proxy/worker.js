@@ -10,6 +10,7 @@
 
 import { rateLimitKey } from './limits.js';
 import { providerOrder, workersAiChat } from './providers.js';
+import { buildTaskMessages } from './tasks.js';
 
 const MAX_INPUT_CHARS = 14000;
 const MAX_OUTPUT_TOKENS = 4000;
@@ -150,7 +151,14 @@ export default {
     const input = await readJson(request);
     if (input === undefined) return reply(413, { error: 'Texto grande demais para a IA.' }, cors);
     if (input === null) return reply(400, { error: 'Pedido inválido.' }, cors);
-    const messages = Array.isArray(input?.messages)
+    // Formato novo: a tarefa (a ponte monta o pedido). O antigo, com as mensagens prontas, só
+    // passa enquanto REQUIRE_TASKS for "false" (APKs antigos ainda em uso).
+    if (input?.task === undefined && env.REQUIRE_TASKS === 'true') {
+      return reply(400, { error: 'Atualize o App do Pentecostal para usar o EKS AI.' }, cors);
+    }
+    const messages = input?.task !== undefined
+      ? buildTaskMessages(input.task, input.input) ?? []
+      : Array.isArray(input?.messages)
       ? input.messages
           .filter((m) => m && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string')
           // O app manda no máximo uma instrução de sistema, sempre a primeira: outras são abuso.
