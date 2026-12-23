@@ -116,3 +116,21 @@ describe('pedido de esboço para a IA', () => {
     assert.doesNotMatch(user.content, /estilo|Adapte a linguagem/);
   });
 });
+
+describe('pedido à nuvem', () => {
+  test('com tarefa, manda a tarefa e não as mensagens', async () => {
+    const { cloudChatBody } = await import('../src/ai/cloudRequest.ts');
+    const body = cloudChatBody([{ role: 'user', content: 'x' }], {
+      json: true,
+      temperature: 0.4,
+      task: { name: 'suggest', input: { text: 'fé' } },
+    });
+    assert.deepEqual(body, { task: 'suggest', input: { text: 'fé' }, json: true, temperature: 0.4 });
+  });
+
+  test('sem tarefa, manda as mensagens como antes', async () => {
+    const { cloudChatBody } = await import('../src/ai/cloudRequest.ts');
+    const messages = [{ role: 'user', content: 'x' }];
+    assert.deepEqual(cloudChatBody(messages, {}), { messages, json: false, temperature: undefined });
+  });
+});
