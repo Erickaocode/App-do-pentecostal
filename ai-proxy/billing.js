@@ -185,7 +185,13 @@ async function adminLicense(input, env, request) {
   if (typeof input?.revoke === 'string') return [200, { revoked: await revokeLicense(env.LICENSES, input.revoke) }];
   if (!Object.hasOwn(PLAN_PRICES, input?.plan ?? '')) return [400, { error: 'Plano inválido.' }];
   const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase().slice(0, 120) : '';
-  return [200, await grantLicense(env.LICENSES, { plan: input.plan, email })];
+  // { code }: renova esse código (pagamento recebido pelo link fixo do PicPay).
+  let code;
+  if (input?.code !== undefined) {
+    code = normalizeCode(input.code);
+    if (!code) return [400, { error: 'Confira o código.' }];
+  }
+  return [200, await grantLicense(env.LICENSES, { plan: input.plan, email: email || undefined, code })];
 }
 
 /**

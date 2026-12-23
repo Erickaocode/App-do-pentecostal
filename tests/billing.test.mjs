@@ -333,6 +333,20 @@ describe('/admin/license (códigos para os convidados)', () => {
     assert.deepEqual(await none.json(), { codes: [] });
   });
 
+  test('o dono renova à mão um código existente (pagamento pelo link fixo)', async () => {
+    const env = makeEnv();
+    const first = await (await call('/admin/license', { body: { plan: 'pro', email: 'a@b.com' }, env, headers: admin })).json();
+    const res = await call('/admin/license', { body: { plan: 'pro', email: 'a@b.com', code: first.code.toLowerCase() }, env, headers: admin });
+    const renewed = await res.json();
+    assert.equal(renewed.code, first.code);
+    assert.ok(Date.parse(renewed.expiresAt) > Date.parse(first.expiresAt));
+  });
+
+  test('renovar à mão com código inválido dá 400', async () => {
+    const res = await call('/admin/license', { body: { plan: 'pro', code: 'xyz' }, env: makeEnv(), headers: admin });
+    assert.equal(res.status, 400);
+  });
+
   test('o dono revoga um código vazado', async () => {
     const env = makeEnv();
     const made = await (await call('/admin/license', { body: { plan: 'vitalicio' }, env, headers: admin })).json();
