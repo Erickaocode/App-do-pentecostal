@@ -325,11 +325,24 @@ export function NoteEditorScreen({ route, navigation }: Props) {
         try {
           editorRef.current?.run('blur', null);
           await new Promise((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS));
-          await persist();
-          await offerDeleteIfEmptied();
-        } finally {
-          navigation.dispatch(e.data.action);
+          if (await persist()) {
+            await offerDeleteIfEmptied();
+          } else {
+            // A gravação falhou: sair agora perderia o que foi escrito. A pessoa decide.
+            const leave = await confirmAction({
+              title: 'Não foi possível salvar',
+              message: 'As últimas alterações ainda não foram salvas. Sair mesmo assim e perder essas alterações?',
+              confirmText: 'Sair sem salvar',
+            });
+            if (!leave) {
+              leavingRef.current = false;
+              return;
+            }
+          }
+        } catch {
+          // Erro inesperado ao perguntar ou excluir: sai mesmo assim, como antes.
         }
+        navigation.dispatch(e.data.action);
       })();
     });
     return () => {
