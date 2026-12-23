@@ -39,6 +39,16 @@ function normalizeForReferences(text: string): string {
   return normalize(text.replace(/(^|[^\p{L}])[Jj][óÓ](?![\p{L}])/gu, `$1${JOB_MARK}`));
 }
 
+/** "1 corintios" também se escreve "1corintios" e "i corintios" (romano é comum em pregações). */
+const ROMAN = ['', 'i', 'ii', 'iii'];
+
+function numberedForms(text: string): string[] {
+  const match = /^([1-3]) ?(\S.*)$/.exec(text);
+  if (!match) return [];
+  const [, digit, rest] = match;
+  return [`${digit}${rest}`, `${digit} ${rest}`, `${ROMAN[Number(digit)]} ${rest}`];
+}
+
 /** Tabela "como a pessoa escreve" → livro. */
 function buildPatterns(books: { abbrev: string; name: string }[]): Map<string, BookPattern> {
   const patterns = new Map<string, BookPattern>();
@@ -48,12 +58,14 @@ function buildPatterns(books: { abbrev: string; name: string }[]): Map<string, B
     patterns.set(text, pattern);
   };
   for (const book of books) {
-    add(normalizeForReferences(book.name), { abbrev: book.abbrev, isName: true });
+    const name = normalizeForReferences(book.name);
+    add(name, { abbrev: book.abbrev, isName: true });
+    for (const form of numberedForms(name)) add(form, { abbrev: book.abbrev, isName: true });
     for (const alias of ALIASES[book.abbrev] ?? []) add(alias, { abbrev: book.abbrev, isName: true });
     const abbrev = normalizeForReferences(book.abbrev);
     add(abbrev, { abbrev: book.abbrev, isName: false });
-    // "1sm" também pode vir escrito "1 sm".
-    if (/^\d/.test(abbrev)) add(`${abbrev[0]} ${abbrev.slice(1)}`, { abbrev: book.abbrev, isName: false });
+    // "1sm" também pode vir escrito "1 sm" ou "i sm".
+    for (const form of numberedForms(abbrev)) add(form, { abbrev: book.abbrev, isName: false });
   }
   return patterns;
 }

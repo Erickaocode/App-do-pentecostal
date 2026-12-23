@@ -80,6 +80,16 @@ describe('referências bíblicas no texto', () => {
     assert.deepEqual(refs('João foi ao mercado com Lucas'), []);
   });
 
+  test('número colado no nome do livro', () => {
+    assert.deepEqual(refs('1Coríntios 13:4 e 1Samuel 17:45'), ['1Co 13:4', '1Sm 17:45']);
+  });
+
+  test('número romano antes do livro', () => {
+    assert.deepEqual(refs('II Crônicas 7:14'), ['2Cr 7:14']);
+    assert.deepEqual(refs('I Pedro 5:7 e III João 1:2'), ['1Pe 5:7', '3Jo 1:2']);
+    assert.deepEqual(refs('ii Cr 7:14'), ['2Cr 7:14']);
+  });
+
   const ranges = (text) =>
     findReferences(text, books).map((r) => `${r.bookAbbrev} ${r.chapter}:${r.verse ?? ''}-${r.endVerse ?? ''}`);
 
