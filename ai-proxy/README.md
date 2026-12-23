@@ -71,7 +71,18 @@ curl -X POST https://pentecostal-ia.app-do-pentecostal.workers.dev/admin/license
   -d '{"plan":"vitalicio","email":"convidado@exemplo.com"}'
 ```
 
-A resposta traz o `code`; a pessoa digita em Assinaturas → "Tenho um código".
+A resposta traz o `code`; a pessoa digita em Assinaturas → "Recebi um código de convidado"
+(na versão pública: "tenho um código").
+
+## Suporte: código perdido, vazado ou devolvido
+
+Mesma rota, mesmo `Authorization: Bearer SEU_ADMIN_TOKEN`:
+
+- **Pessoa perdeu o código:** `-d '{"find":"email@dela.com"}'` devolve `{"codes":[...]}`.
+  Confira que quem pede é mesmo a dona do e-mail antes de passar o código.
+- **Código vazou ou foi compartilhado:** `-d '{"revoke":"ABCD-EFGH-JKMN-PQRS"}'` apaga o código.
+- **Devolução ou contestação no PicPay:** automático pelo aviso do PicPay. Mensal perde os
+  30 dias daquele pagamento; Vitalício encerra na hora. O código continua existindo, vencido.
 
 ## Travas (em `wrangler.toml`, todas nascem `"false"`)
 
