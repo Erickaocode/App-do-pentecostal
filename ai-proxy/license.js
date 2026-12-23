@@ -68,10 +68,17 @@ export async function grantLicense(kv, { plan, email, code, now = new Date() }) 
   return { code: finalCode, plan, expiresAt };
 }
 
-/** Licença em dia: { plan, expiresAt }; vencida ou inexistente: null. */
-export async function readLicense(kv, code, now = new Date()) {
+/** Licença que existe, em dia ou vencida: { plan, expiresAt }; inexistente: null. */
+export async function findLicense(kv, code) {
   const record = await readRecord(kv, code);
   if (!record || !(record.plan in PLAN_PRICES)) return null;
-  if (record.expiresAt && Date.parse(record.expiresAt) <= now.getTime()) return null;
   return { plan: record.plan, expiresAt: record.expiresAt ?? null };
+}
+
+/** Licença em dia: { plan, expiresAt }; vencida ou inexistente: null. */
+export async function readLicense(kv, code, now = new Date()) {
+  const license = await findLicense(kv, code);
+  if (!license) return null;
+  if (license.expiresAt && Date.parse(license.expiresAt) <= now.getTime()) return null;
+  return license;
 }

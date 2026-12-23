@@ -89,12 +89,16 @@ export async function paymentStatus(
   return { status: 'pending' };
 }
 
-/** Confere um código na ponte. null = não existe ou venceu; sem internet, lança erro. */
+/**
+ * Confere um código na ponte. Vencido volta com a data (vale como Base); null = a ponte diz que o
+ * código não existe. Qualquer outra falha (sem internet, rota errada) lança erro, e o app mantém
+ * o código guardado: apagar por engano faria a pessoa perder o que pagou.
+ */
 export async function checkLicense(text: string): Promise<StoredLicense | null> {
   const code = formatCode(text);
   if (!code) return null;
   const { status, data } = await post('/license', { code });
-  if (status === 404) return null;
+  if (status === 404 && data?.unknown === true) return null;
   if (status !== 200) throw failure(status, data);
   return toLicense(code, data);
 }

@@ -236,6 +236,22 @@ describe('renovação e /license', () => {
     assert.deepEqual(await res.json(), { plan: 'pro', expiresAt: paid.expiresAt });
     assert.equal((await call('/license', { body: { code: 'ABCD-EFGH-JKMN-PQRS' }, env })).status, 404);
   });
+
+  test('código desconhecido avisa "unknown", diferente do 404 de rota errada', async () => {
+    const res = await call('/license', { body: { code: 'ABCD-EFGH-JKMN-PQRS' }, env: makeEnv() });
+    assert.equal(res.status, 404);
+    assert.equal((await res.json()).unknown, true);
+    const wrong = await call('/licenca', { body: {}, env: makeEnv() });
+    assert.notEqual((await wrong.json()).unknown, true);
+  });
+
+  test('código vencido mostra o vencimento (o app guarda para renovar)', async () => {
+    const env = makeEnv();
+    env.LICENSES.data.set('lic:ABCD-EFGH-JKMN-PQRS', JSON.stringify({ plan: 'premium', email: '', expiresAt: '2020-01-01T00:00:00.000Z' }));
+    const res = await call('/license', { body: { code: 'abcd efgh jkmn pqrs' }, env });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { plan: 'premium', expiresAt: '2020-01-01T00:00:00.000Z' });
+  });
 });
 
 describe('/admin/license (códigos para os convidados)', () => {

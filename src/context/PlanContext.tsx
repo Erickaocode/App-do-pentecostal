@@ -68,13 +68,11 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       if (cancelled || touched.current || !stored) return;
       setLicense(stored);
       setActiveLicenseCode(stored.code);
-      // Confere na ponte: renovada, vencida ou cancelada. Sem internet, vale a guardada.
+      // Confere na ponte: renovada, vencida (fica guardada para o "Renovar" usar o mesmo código)
+      // ou apagada (null). Sem internet ou com a ponte fora do ar, vale a guardada.
       try {
         const fresh = await checkLicense(stored.code);
         if (cancelled || touched.current) return;
-        // Vencida: fica guardada (vale como Base) para o "Renovar" usar o mesmo código.
-        const expired = !!stored.expiresAt && Date.parse(stored.expiresAt) <= Date.now();
-        if (!fresh && expired) return;
         keepLicense(fresh);
       } catch (error) {
         if (!(error instanceof BillingError)) throw error;

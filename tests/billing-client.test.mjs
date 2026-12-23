@@ -81,9 +81,14 @@ describe('conferir um código', () => {
     assert.equal(lic.expiresAt, null);
   });
 
-  test('404 da ponte: código não existe (null)', async () => {
-    mockBridge([{ status: 404, body: { error: 'Código não encontrado ou vencido.' } }]);
+  test('404 da ponte com "unknown": código não existe (null)', async () => {
+    mockBridge([{ status: 404, body: { error: 'Código não encontrado.', unknown: true } }]);
     assert.equal(await checkLicense('ABCD-EFGH-JKMN-PQRS'), null);
+  });
+
+  test('404 sem "unknown" (rota errada, ponte antiga) não apaga nada: lança erro', async () => {
+    mockBridge([{ status: 404, body: { error: 'Não encontrado.' } }]);
+    await assert.rejects(checkLicense('ABCD-EFGH-JKMN-PQRS'), BillingError);
   });
 
   test('sem internet lança erro (o app mantém a licença guardada)', async () => {

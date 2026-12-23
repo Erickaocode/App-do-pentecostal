@@ -8,7 +8,7 @@
  *
  * KV LICENSES: charge:<id> → { plan, email, renew, claimHash, status, code?, expiresAt? }
  */
-import { grantLicense, normalizeCode, PLAN_PRICES, readLicense } from './license.js';
+import { findLicense, grantLicense, normalizeCode, PLAN_PRICES } from './license.js';
 import { chargeStatus, closeCharge, createCharge, isConfigured, PaymentError } from './payments/picpay.js';
 
 /** Para onde o PicPay manda a pessoa depois de pagar. */
@@ -143,10 +143,14 @@ async function payWebhook(input, env, request) {
   return [200, { ok: true }];
 }
 
+/**
+ * Plano e vencimento do código, mesmo vencido (o app guarda para renovar com o mesmo código).
+ * `unknown` separa "código não existe" de um 404 qualquer: só ele faz o app esquecer o código.
+ */
 async function licenseInfo(input, env) {
   if (!env.LICENSES) return UNAVAILABLE;
-  const license = await readLicense(env.LICENSES, input?.code);
-  return license ? [200, license] : [404, { error: 'Código não encontrado ou vencido.' }];
+  const license = await findLicense(env.LICENSES, input?.code);
+  return license ? [200, license] : [404, { error: 'Código não encontrado.', unknown: true }];
 }
 
 async function adminLicense(input, env, request) {
