@@ -49,17 +49,26 @@ export function baseModel(bibleDb: SQLiteDatabase): Promise<NaiveBayesModel> {
 export function loadFeedback(userDb: SQLiteDatabase): Promise<FeedbackState> {
   let promise = feedbackCache.get(userDb);
   if (!promise) {
-    promise = getSetting(userDb, FEEDBACK_KEY)
-      .catch(() => null)
-      .then(parseFeedback);
+    promise = getSetting(userDb, FEEDBACK_KEY).then(parseFeedback, () => {
+      // Leitura falhou: um estado vazio serve para agora, mas não fica guardado nem é gravado
+      // (gravar por cima apagaria tudo o que a pessoa ensinou).
+      feedbackCache.delete(userDb);
+      const empty = parseFeedback(null);
+      unreadable.add(empty);
+      return empty;
+    });
     feedbackCache.set(userDb, promise);
   }
   return promise;
 }
 
+/** Estados vazios de uma leitura que falhou: nunca vão para o banco. */
+const unreadable = new WeakSet<FeedbackState>();
+
 /** Gravações em fila: duas seguidas nunca se atropelam. */
 let saving: Promise<void> = Promise.resolve();
 function save(userDb: SQLiteDatabase, state: FeedbackState): Promise<void> {
+  if (unreadable.has(state)) return saving;
   saving = saving
     .then(() => setSetting(userDb, FEEDBACK_KEY, serializeFeedback(state)))
     .catch(() => {});

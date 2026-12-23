@@ -64,4 +64,22 @@ describe('cérebro do app', () => {
     assert.equal(state.examples.length, 0);
     assert.deepEqual(Object.keys(state.verses), []);
   });
+
+  test('uma leitura que falha não apaga o que a pessoa ensinou', async () => {
+    const db = userDb();
+    const guardado = '{"guardado":true}';
+    db.settings.set('mlFeedback', guardado);
+    let falhar = true;
+    const ler = db.getFirstAsync;
+    db.getFirstAsync = async (...args) => {
+      if (falhar) throw new Error('banco ocupado');
+      return ler(...args);
+    };
+    await noteShown(db, ['jo:3:16'], ['Fé e dúvida']);
+    assert.equal(db.settings.get('mlFeedback'), guardado);
+    // Depois que o banco volta, lê de novo (não fica preso ao estado vazio).
+    falhar = false;
+    await notePicked(db, 'jo:3:16', 'Fé e dúvida', 'tenho medo de não ter fé');
+    assert.notEqual(db.settings.get('mlFeedback'), guardado);
+  });
 });
