@@ -1,0 +1,98 @@
+// Cliente de cobrança do app (src/billing). A ponte é simulada.
+import assert from 'node:assert/strict';
+import { afterEach, describe, test } from 'node:test';
+import { BillingError, checkLicense, paymentStatus, startPayment } from '../src/billing/client.ts';
+
+const realFetch = globalThis.fetch;
+let calls;
+function mockBridge(responses) {
+  calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init, body: init.body ? JSON.parse(init.body) : null });
+    const next = responses.shift();
+    if (next === 'offline') throw new TypeError('Network request failed');
+    return new Response(JSON.stringify(next.body ?? {}), { status: next.status ?? 200 });
+  };
+}
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+describe('iniciar o pagamento', () => {
+  test('manda plano e e-mail à ponte e devolve o link', async () => {
+    mockBridge([{ body: { chargeId: 'abc', checkoutUrl: 'https://link.picpay.com/p/abc', claim: 'segredo' } }]);
+    const out = await startPayment('pro', 'irmao@igreja.com');
+    assert.deepEqual(out, { chargeId: 'abc', checkoutUrl: 'https://link.picpay.com/p/abc', claim: 'segredo' });
+    assert.match(calls[0].url, /\/pay\/start\?app=/);
+    assert.deepEqual(calls[0].body, { plan: 'pro', email: 'irmao@igreja.com' });
+  });
+
+  test('renovação manda o código atual', async () => {
+    mockBridge([{ body: { chargeId: 'abc', checkoutUrl: 'https://x', claim: 'c' } }]);
+    await startPayment('pro', 'a@b.com', 'ABCD-EFGH-JKMN-PQRS');
+    assert.equal(calls[0].body.code, 'ABCD-EFGH-JKMN-PQRS');
+  });
+
+  test('erro da ponte vira BillingError com a mensagem dela', async () => {
+    mockBridge([{ status: 503, body: { error: 'O pagamento ainda não está disponível. Tente em breve.' } }]);
+    await assert.rejects(startPayment('pro', 'a@b.com'), (e) => e instanceof BillingError && /ainda não está disponível/.test(e.message));
+  });
+
+  test('sem internet vira mensagem amigável', async () => {
+    mockBridge(['offline']);
+    await assert.rejects(startPayment('pro', 'a@b.com'), /internet/);
+  });
+
+  test('resposta sem link é recusada', async () => {
+    mockBridge([{ body: { chargeId: 'abc' } }]);
+    await assert.rejects(startPayment('pro', 'a@b.com'), BillingError);
+  });
+});
+
+describe('conferir o pagamento', () => {
+  test('pendente', async () => {
+    mockBridge([{ body: { status: 'pending' } }]);
+    assert.deepEqual(await paymentStatus('abc', 'segredo'), { status: 'pending' });
+    assert.deepEqual(calls[0].body, { chargeId: 'abc', claim: 'segredo' });
+  });
+
+  test('pago traz a licença pronta para guardar', async () => {
+    mockBridge([{ body: { status: 'paid', code: 'ABCD-EFGH-JKMN-PQRS', plan: 'pro', expiresAt: '2027-01-21T12:00:00.000Z' } }]);
+    const out = await paymentStatus('abc', 'segredo');
+    assert.equal(out.status, 'paid');
+    assert.equal(out.license.code, 'ABCD-EFGH-JKMN-PQRS');
+    assert.equal(out.license.plan, 'pro');
+    assert.equal(out.license.expiresAt, '2027-01-21T12:00:00.000Z');
+    assert.ok(!Number.isNaN(Date.parse(out.license.checkedAt)));
+  });
+
+  test('devolvido conta como pendente para o app (não libera nada)', async () => {
+    mockBridge([{ body: { status: 'refunded' } }]);
+    assert.deepEqual(await paymentStatus('abc', 'segredo'), { status: 'pending' });
+  });
+});
+
+describe('conferir um código', () => {
+  test('código válido', async () => {
+    mockBridge([{ body: { plan: 'vitalicio', expiresAt: null } }]);
+    const lic = await checkLicense(' abcd-efgh-jkmn-pqrs ');
+    assert.equal(lic.code, 'ABCD-EFGH-JKMN-PQRS');
+    assert.equal(lic.plan, 'vitalicio');
+    assert.equal(lic.expiresAt, null);
+  });
+
+  test('404 da ponte: código não existe (null)', async () => {
+    mockBridge([{ status: 404, body: { error: 'Código não encontrado ou vencido.' } }]);
+    assert.equal(await checkLicense('ABCD-EFGH-JKMN-PQRS'), null);
+  });
+
+  test('sem internet lança erro (o app mantém a licença guardada)', async () => {
+    mockBridge(['offline']);
+    await assert.rejects(checkLicense('ABCD-EFGH-JKMN-PQRS'), BillingError);
+  });
+
+  test('plano desconhecido na resposta não vale', async () => {
+    mockBridge([{ body: { plan: 'ouro', expiresAt: null } }]);
+    assert.equal(await checkLicense('ABCD-EFGH-JKMN-PQRS'), null);
+  });
+});
