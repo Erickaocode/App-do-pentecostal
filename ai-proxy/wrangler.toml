@@ -41,3 +41,12 @@ simple = { limit = 8, period = 60 }
 name = "PDF_LIMITER"
 namespace_id = "1002"
 simple = { limit = 2, period = 60 }
+
+# Licenças das assinaturas (KV). Para ligar o pagamento:
+#   1. npx wrangler kv namespace create LICENSES
+#   2. tire o "#" das 3 linhas abaixo e cole o id que o comando mostrou
+#   3. npx wrangler secret put PICPAY_CLIENT_ID, PICPAY_CLIENT_SECRET, PICPAY_WEBHOOK_KEY e ADMIN_TOKEN
+# Sem isso, a ponte responde "pagamento ainda não disponível" e o resto funciona normalmente.
+# [[kv_namespaces]]
+# binding = "LICENSES"
+# id = "COLE_O_ID_AQUI"
