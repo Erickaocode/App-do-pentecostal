@@ -142,6 +142,11 @@ describe('datas da sequência de dias', () => {
 describe('observações do livro', () => {
   const json = (o) => JSON.stringify(o);
 
+  test('ponto quebrado (1.5) não some nem toma o lugar de outro', () => {
+    const raw = JSON.stringify({ sobre_o_livro: 'Livro', observacoes: [{ ponto: 1.5, observacao: 'meio' }, { ponto: 2, observacao: 'dois' }] });
+    assert.deepEqual(parseInsights(raw, 2).points, ['meio', 'dois']);
+  });
+
   test('lê o resumo e uma observação por ponto', () => {
     const r = parseInsights(json({
       sobre_o_livro: 'Livro de esboços.',

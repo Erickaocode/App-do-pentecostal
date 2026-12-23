@@ -65,7 +65,7 @@ export function parseInsights(raw: string, pointCount: number): BookInsights | n
     const obj = item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
     const note = obj ? text(obj.observacao) : text(item);
     // O número do ponto vale mais que a ordem: nem todo modelo responde na sequência.
-    const index = typeof obj?.ponto === 'number' ? obj.ponto - 1 : order;
+    const index = Number.isInteger(obj?.ponto) ? (obj!.ponto as number) - 1 : order;
     if (note && index >= 0 && index < pointCount && !points[index]) points[index] = note;
   });
 
