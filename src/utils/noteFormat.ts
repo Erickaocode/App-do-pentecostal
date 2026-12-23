@@ -7,7 +7,7 @@
 export function isHtml(content: string): boolean {
   // O editor pode deixar a primeira linha sem marcação ("Texto<div>...</div>"),
   // então procura as marcações em qualquer parte.
-  return /<(div|p|h[1-6]|ul|ol|li|pre|blockquote|table|br|b|i|u|s|strike|span|font|strong|em)[\s>/]/i.test(
+  return /<(div|p|h[1-6]|ul|ol|li|pre|blockquote|table|thead|tbody|tr|td|th|br|hr|b|i|u|s|strike|del|sub|sup|code|span|font|strong|em)[\s>/]/i.test(
     content
   );
 }

@@ -28,6 +28,13 @@ describe('formato das anotações', () => {
     assert.equal(toNoteHtml('Linha 1\nLinha 2'), '<div>Linha 1</div><div>Linha 2</div>');
   });
 
+  test('todas as marcas que o editor faz contam como HTML', () => {
+    for (const html of ['Texto<hr>mais', 'Texto<code>x</code>', 'H<sub>2</sub>O', 'x<sup>2</sup>', '<del>não</del>', 'a<tr><td>1</td></tr>']) {
+      assert.equal(isHtml(html), true, html);
+    }
+    assert.equal(noteToPlainText('Texto<hr>mais').includes('<hr>'), false);
+  });
+
   test('anotação em HTML continua igual', () => {
     const html = '<div><b>Fé</b></div><ul><li>um</li></ul>';
     assert.equal(isHtml(html), true);
