@@ -8,6 +8,8 @@
  * Nada é guardado aqui: a ponte não grava nem registra o texto das anotações.
  */
 
+import { rateLimitKey } from './limits.js';
+
 const MAX_INPUT_CHARS = 14000;
 const MAX_OUTPUT_TOKENS = 4000;
 
@@ -112,7 +114,7 @@ export default {
 
     // Limite por aparelho (IP) para ninguém gastar a cota gratuita de todo mundo.
     if (env.LIMITER) {
-      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      const ip = rateLimitKey(request.headers.get('CF-Connecting-IP'));
       const { success } = await env.LIMITER.limit({ key: ip });
       if (!success) {
         return reply(429, { error: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' }, cors);
@@ -121,7 +123,7 @@ export default {
 
     // Envio de livro pesa mais (até 50 MB e espaço no Google): tem limite próprio, mais rígido.
     if (url.pathname === '/pdf' && env.PDF_LIMITER) {
-      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      const ip = rateLimitKey(request.headers.get('CF-Connecting-IP'));
       const { success } = await env.PDF_LIMITER.limit({ key: ip });
       if (!success) {
         return reply(429, { error: 'Muitos livros enviados seguidos. Espere alguns minutos.' }, cors);
