@@ -23,6 +23,8 @@ WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 APP_KEY = "fJ0Nu_trUGqli34C"
 # "false" enquanto houver APKs antigos (sem o código) em uso; depois, mudar para "true".
 REQUIRE_APP_KEY = "false"
+# "true" quando todos usarem a versão que manda a tarefa (task) em vez das mensagens prontas.
+REQUIRE_TASKS = "false"
 
 # Workers AI: a IA da própria Cloudflare, na mesma conta.
 [ai]
