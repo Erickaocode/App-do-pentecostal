@@ -79,7 +79,7 @@ A resposta traz o `code`; a pessoa digita em Assinaturas → "Recebi um código 
 Mesma rota, mesmo `Authorization: Bearer SEU_ADMIN_TOKEN`:
 
 - **Pessoa perdeu o código:** `-d '{"find":"email@dela.com"}'` devolve `{"codes":[...]}`.
-  Confira que quem pede é mesmo a dona do e-mail antes de passar o código.
+  Antes de passar o código, confira que o pedido veio desse mesmo e-mail.
 - **Código vazou ou foi compartilhado:** `-d '{"revoke":"ABCD-EFGH-JKMN-PQRS"}'` apaga o código.
 - **Devolução ou contestação no PicPay:** automático pelo aviso do PicPay. Mensal perde os
   30 dias daquele pagamento; Vitalício encerra na hora. O código continua existindo, vencido.
