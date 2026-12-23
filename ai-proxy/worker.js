@@ -11,6 +11,7 @@
 import { rateLimitKey } from './limits.js';
 import { providerOrder, workersAiChat } from './providers.js';
 import { buildTaskMessages } from './tasks.js';
+import { BILLING_ROUTES } from './billing.js';
 
 const MAX_INPUT_CHARS = 14000;
 const MAX_OUTPUT_TOKENS = 4000;
@@ -93,6 +94,13 @@ async function readJson(request) {
   }
 }
 
+/** O aparelho (IP ou faixa IPv6) passou do limite de pedidos? */
+async function overLimit(limiter, request) {
+  if (!limiter) return false;
+  const { success } = await limiter.limit({ key: rateLimitKey(request.headers.get('CF-Connecting-IP')) });
+  return !success;
+}
+
 function reply(status, body, cors) {
   const { allowed: _ignored, ...headers } = cors;
   return new Response(status === 204 ? null : JSON.stringify(body), {
@@ -113,15 +121,27 @@ export default {
     if (request.method === 'OPTIONS') return reply(204, null, cors);
     if (url.pathname === '/health') return reply(200, { ok: true, model: env.AI_MODEL }, cors);
     const pdfRoute = PDF_ROUTES[url.pathname];
-    if ((url.pathname !== '/chat' && !pdfRoute) || request.method !== 'POST') {
+    const billing = BILLING_ROUTES[url.pathname];
+    if ((url.pathname !== '/chat' && !pdfRoute && !billing) || request.method !== 'POST') {
       return reply(404, { error: 'Não encontrado.' }, cors);
     }
     if (cors.allowed !== 'true') return reply(403, { error: 'Origem não permitida.' }, cors);
     // Código do app: um código errado nunca passa; pedido sem código só passa enquanto
     // REQUIRE_APP_KEY for "false" (transição para os APKs antigos).
     const appKey = url.searchParams.get('app');
-    if (env.APP_KEY && (appKey ? appKey !== env.APP_KEY : env.REQUIRE_APP_KEY === 'true')) {
+    if (!billing?.external && env.APP_KEY && (appKey ? appKey !== env.APP_KEY : env.REQUIRE_APP_KEY === 'true')) {
       return reply(403, { error: 'Atualize o App do Pentecostal para usar o EKS AI.' }, cors);
+    }
+
+    // Pagamento e licença: não dependem da chave da IA.
+    if (billing) {
+      if (!billing.unlimited && (await overLimit(env.LIMITER, request))) {
+        return reply(429, { error: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' }, cors);
+      }
+      const input = await readJson(request);
+      if (input === undefined) return reply(413, { error: 'Pedido grande demais.' }, cors);
+      const [status, body] = await billing.handler(input, env, request);
+      return reply(status, body, cors);
     }
     // Sem a chave do Gemini, só segue quem pode usar o Workers AI (as rotas de livro precisam dela).
     if (!env.AI_API_KEY && (pdfRoute || !providerOrder(env).includes('workers-ai'))) {
@@ -129,12 +149,8 @@ export default {
     }
 
     // Limite por aparelho (IP) para ninguém gastar a cota gratuita de todo mundo.
-    if (env.LIMITER) {
-      const ip = rateLimitKey(request.headers.get('CF-Connecting-IP'));
-      const { success } = await env.LIMITER.limit({ key: ip });
-      if (!success) {
-        return reply(429, { error: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' }, cors);
-      }
+    if (await overLimit(env.LIMITER, request)) {
+      return reply(429, { error: 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' }, cors);
     }
 
     // Envio de livro pesa mais (até 50 MB e espaço no Google): tem limite próprio, mais rígido.
