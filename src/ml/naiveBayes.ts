@@ -63,7 +63,8 @@ export function learn(model: NaiveBayesModel, tokens: string[], label: string, w
 
 /** Rótulos do mais provável para o menos provável. Texto sem atributo conhecido não tem palpite. */
 export function predict(model: NaiveBayesModel, tokens: string[]): Prediction[] {
-  const labels = Object.keys(model.docs);
+  // Rótulo sem nenhum exemplo não entra: com todos assim, a conta viraria 0/0 (NaN).
+  const labels = Object.keys(model.docs).filter((l) => model.docs[l] > 0);
   const known = tokens.filter((t) => model.vocab[t]);
   if (labels.length === 0 || known.length === 0) return [];
   const vocabSize = Object.keys(model.vocab).length;

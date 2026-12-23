@@ -373,3 +373,19 @@ describe('ordem dos temas pelo gosto da pessoa', () => {
     assert.deepEqual(rankThemeGroups(groups, state).map((g) => g.key), ['ai', 't2', 'p', 't1']);
   });
 });
+
+describe('Naive Bayes com rótulo sem exemplos', () => {
+  test('rótulo com zero documentos não gera NaN', () => {
+    const model = parseModel(
+      JSON.stringify({ docs: { a: 0, b: 2 }, counts: { a: {}, b: { fe: 2 } }, totals: { a: 0, b: 2 }, vocab: { fe: true } })
+    );
+    const out = predict(model, ['fe']);
+    assert.ok(out.every((p) => Number.isFinite(p.probability)), JSON.stringify(out));
+    assert.equal(out[0].label, 'b');
+  });
+
+  test('modelo sem nenhum documento não tem palpite', () => {
+    const model = parseModel(JSON.stringify({ docs: { a: 0 }, counts: { a: {} }, totals: { a: 0 }, vocab: { fe: true } }));
+    assert.deepEqual(predict(model, ['fe']), []);
+  });
+});
