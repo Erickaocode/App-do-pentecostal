@@ -118,3 +118,16 @@ export function findReferences(
   }
   return found;
 }
+
+/**
+ * Versículos que a anotação já cita, no formato "Rm:8:28" (trechos viram um por versículo).
+ * Citação só de capítulo ("Salmo 91") fica de fora: não diz qual versículo.
+ */
+export function citedVerseKeys(text: string, books: { abbrev: string; name: string }[]): string[] {
+  const keys: string[] = [];
+  for (const ref of findReferences(text, books)) {
+    if (ref.verse === null) continue;
+    for (let v = ref.verse; v <= (ref.endVerse ?? ref.verse); v += 1) keys.push(`${ref.bookAbbrev}:${ref.chapter}:${v}`);
+  }
+  return keys;
+}

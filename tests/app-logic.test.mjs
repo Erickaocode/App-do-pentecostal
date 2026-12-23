@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { escapeHtml, isHtml, noteToPlainText, plainToHtml, toNoteHtml } from '../src/utils/noteFormat.ts';
-import { findReferences } from '../src/suggest/references.ts';
+import { citedVerseKeys, findReferences } from '../src/suggest/references.ts';
 import { addDaysToKey, computeStreak, dayNumber } from '../src/utils/dates.ts';
 import { insightsHtmlParts, insightsPrompt, parseInsights } from '../src/ai/bookInsights.ts';
 import { cleanClassList, isUnsafeStyle } from '../src/utils/sanitizeNoteHtml.ts';
@@ -88,6 +88,10 @@ describe('referências bíblicas no texto', () => {
     assert.deepEqual(refs('II Crônicas 7:14'), ['2Cr 7:14']);
     assert.deepEqual(refs('I Pedro 5:7 e III João 1:2'), ['1Pe 5:7', '3Jo 1:2']);
     assert.deepEqual(refs('ii Cr 7:14'), ['2Cr 7:14']);
+  });
+
+  test('chaves dos versículos já citados, com trechos abertos', () => {
+    assert.deepEqual(citedVerseKeys('Leia Rm 8:28 e Sl 23:1-3. Salmo 91', books), ['Rm:8:28', 'Sl:23:1', 'Sl:23:2', 'Sl:23:3']);
   });
 
   test('versículo zero não existe', () => {
