@@ -1,7 +1,7 @@
 // Partes da IA que não dependem de internet: cache das respostas e leitura do JSON.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { clearCache, getCached, hashKey, setCached } from '../src/ai/cache.ts';
+import { clearCache, getCached, hashKey, requestKey, setCached } from '../src/ai/cache.ts';
 import { buildSuggestMessages, fenceNote, MAX_NOTE_CHARS } from '../src/ai/suggestPrompt.ts';
 
 describe('cache das respostas da IA', () => {
@@ -10,6 +10,15 @@ describe('cache das respostas da IA', () => {
   test('mesmo texto, mesma chave; texto diferente, chave diferente', () => {
     assert.equal(hashKey('fé'), hashKey('fé'));
     assert.notEqual(hashKey('fé'), hashKey('fe'));
+  });
+
+  test('modelos diferentes do Ollama não dividem a mesma resposta', () => {
+    const msgs = [{ role: 'user', content: 'fé' }];
+    const llama = { kind: 'ollama', config: { url: 'http://pc:11434', model: 'llama3.1' } };
+    const gemma = { kind: 'ollama', config: { url: 'http://pc:11434', model: 'gemma3' } };
+    assert.notEqual(requestKey(llama, false, msgs), requestKey(gemma, false, msgs));
+    assert.equal(requestKey(llama, false, msgs), requestKey({ ...llama }, false, msgs));
+    assert.notEqual(requestKey({ kind: 'cloud' }, false, msgs), requestKey({ kind: 'cloud' }, true, msgs));
   });
 
   test('a chave não carrega o texto', () => {

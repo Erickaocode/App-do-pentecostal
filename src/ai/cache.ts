@@ -22,6 +22,16 @@ export function hashKey(text: string): string {
   return `${(hash >>> 0).toString(36)}:${text.length}`;
 }
 
+/** Chave de um pedido: o mesmo texto para outro modelo do Ollama é outra resposta. */
+export function requestKey(
+  engine: { kind: string; config?: { url: string; model: string } },
+  json: boolean,
+  messages: unknown
+): string {
+  const model = engine.config ? `${engine.config.url}|${engine.config.model}` : '';
+  return hashKey(JSON.stringify([engine.kind, model, json, messages]));
+}
+
 export function getCached(key: string, now = Date.now()): string | null {
   const entry = entries.get(key);
   if (!entry) return null;

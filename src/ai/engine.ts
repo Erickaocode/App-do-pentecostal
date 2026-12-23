@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '../db/userQueries';
-import { getCached, hashKey, setCached } from './cache';
+import { getCached, requestKey, setCached } from './cache';
 import { asText, loadOllamaConfig, ollamaChat, OllamaError, type ChatMessage, type OllamaConfig } from './ollama';
 
 /**
@@ -161,7 +161,7 @@ export async function aiChat(
   } = {}
 ): Promise<string> {
   const { onAnswered, cache, ...chatOptions } = options;
-  const key = cache ? hashKey(JSON.stringify([engine.kind, chatOptions.json ?? false, messages])) : null;
+  const key = cache ? requestKey(engine, chatOptions.json ?? false, messages) : null;
   const saved = key ? getCached(key) : null;
   if (saved !== null) return saved;
   const answer = await answerWith(engine, messages, chatOptions, onAnswered);
