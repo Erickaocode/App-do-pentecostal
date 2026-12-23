@@ -3,8 +3,12 @@ import type { LearnedExample } from './feedback';
 import { cloneModel, emptyModel, learn, predict, type NaiveBayesModel } from './naiveBayes';
 import { tokenize } from './tokenize';
 
-/** Peso de cada fonte de treino: frases de exemplo ensinam mais que palavras soltas. */
-const WEIGHT = { name: 2, trigger: 1, example: 3, verse: 1, personal: 2 };
+/**
+ * Peso de cada fonte de treino. Os gatilhos são poucas palavras escolhidas a dedo para cada
+ * tema, então valem mais que uma palavra qualquer de um exemplo (peso 6: o acerto no 1º
+ * palpite subiu de 39% para 48% na avaliação; acima disso quase não melhora).
+ */
+const WEIGHT = { name: 2, trigger: 6, example: 3, verse: 1, personal: 2 };
 
 /**
  * Modelo de temas treinado com o que o app já sabe: nome e gatilhos de cada tema e as

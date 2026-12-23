@@ -148,8 +148,20 @@ describe('modelo de temas', () => {
       const guess = guessThemes(trainThemeModel(themes, examples), sentence, { minProbability: 0, minTokens: 1 });
       if (guess.some((g) => g.theme === theme)) hits += 1;
     }
-    // Piso de qualidade: entre os 3 primeiros palpites (hoje ~55%; o acaso daria 6%).
-    assert.ok(hits / all.length >= 0.5, `acertou ${hits} de ${all.length}`);
+    // Piso de qualidade: entre os 3 primeiros palpites (hoje ~60%; o acaso daria 6%).
+    assert.ok(hits / all.length >= 0.58, `acertou ${hits} de ${all.length}`);
+  });
+
+  test('generaliza: o 1º palpite acerta perto da metade', () => {
+    const all = Object.entries(themeExamples).flatMap(([theme, list]) => list.map((s) => [theme, s]));
+    let hits = 0;
+    for (const [theme, sentence] of all) {
+      const examples = { ...themeExamples, [theme]: themeExamples[theme].filter((s) => s !== sentence) };
+      const [first] = guessThemes(trainThemeModel(themes, examples), sentence, { minProbability: 0, minTokens: 1 });
+      if (first?.theme === theme) hits += 1;
+    }
+    // Hoje ~48% (o acaso daria 2%).
+    assert.ok(hits / all.length >= 0.45, `acertou ${hits} de ${all.length}`);
   });
 
   test('acerta a maioria dos próprios exemplos', () => {
