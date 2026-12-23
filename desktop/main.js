@@ -348,8 +348,10 @@ function buildMenu() {
         { role: 'zoomOut', label: 'Diminuir zoom' },
         { type: 'separator' },
         { role: 'togglefullscreen', label: 'Tela cheia' },
-        { type: 'separator' },
-        { role: 'toggleDevTools', label: 'Ferramentas do desenvolvedor' },
+        // Só no desenvolvimento: na versão instalada, daria para mexer no plano e nos dados.
+        ...(app.isPackaged
+          ? []
+          : [{ type: 'separator' }, { role: 'toggleDevTools', label: 'Ferramentas do desenvolvedor' }]),
       ],
     },
     { role: 'windowMenu', label: 'Janela' },
