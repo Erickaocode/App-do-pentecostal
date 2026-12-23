@@ -37,9 +37,10 @@ O código fica em `src/ml/`.
 npm run eval:ml
 ```
 
-Validação cruzada "deixa um de fora" com as frases de exemplo. Em dez/2026: 39% no 1º palpite e
-56% entre os 3 primeiros (o acaso daria 2% e 6%). O teste `generaliza` em `tests/ml.test.mjs`
-falha se o top 3 cair abaixo de 50%.
+Validação cruzada "deixa um de fora" com as frases de exemplo. Em 18/dez/2026: 39% no 1º palpite e
+56% entre os 3 primeiros (o acaso daria 2% e 6%). Em 22/dez/2026, com peso 6 nos gatilhos dos
+temas: 48% e 60%. Os testes `generaliza` em `tests/ml.test.mjs` falham se o 1º palpite cair
+abaixo de 45% ou o top 3 abaixo de 58%.
 
 Para melhorar: mais frases em `examples.ts` (o que mais ajuda), mais sinônimos em
 `vocabulary.ts` (o teste confere se cada palavra existe na Bíblia do app) e rodar a avaliação.
