@@ -110,3 +110,13 @@ test('servidor local: sempre a mesma porta (os dados do app ficam presos à port
   assert.notEqual(b.port, portaLivre);
   await Promise.all([livre, outro].map((s) => new Promise((r) => s.close(r))));
 });
+
+test('Holyrics: só endereços da rede local', () => {
+  const { isLocalNetworkHost } = require('../desktop/security.js');
+  for (const host of ['192.168.0.10', '10.0.0.5', '172.20.1.1', '127.0.0.1', 'localhost', '100.101.1.2', 'PC-IGREJA', 'holyrics.local', '[::1]', '[fe80::1]', '[fd12::5]']) {
+    assert.equal(isLocalNetworkHost(host), true, host);
+  }
+  for (const host of ['8.8.8.8', '172.32.0.1', 'site-malicioso.com', '192.169.0.1', 'evil.local.com', '[2804::1]', '']) {
+    assert.equal(isLocalNetworkHost(host), false, host);
+  }
+});

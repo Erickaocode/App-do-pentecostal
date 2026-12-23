@@ -103,7 +103,36 @@ function listenPreferred(server, port = APP_PORT, host = '127.0.0.1') {
   });
 }
 
+/**
+ * O Holyrics roda num computador da rede local (igreja ou casa). A ponte do app só fala com
+ * esses endereços: um script injetado não consegue usá-la para chamar sites da internet.
+ * Nome sem ponto ("PC-IGREJA") ou terminado em .local/.lan/.home também é da rede local.
+ */
+function isLocalNetworkHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (!host) return false;
+  if (host.startsWith('[')) {
+    const ip6 = host.slice(1, -1);
+    return ip6 === '::1' || /^f[cd][0-9a-f]{0,2}:/.test(ip6) || /^fe[89ab][0-9a-f]?:/.test(ip6);
+  }
+  const ip4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ip4) {
+    const [a, b] = [Number(ip4[1]), Number(ip4[2])];
+    return (
+      a === 10 ||
+      a === 127 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      // Faixa de VPNs como o Tailscale.
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  return host === 'localhost' || !host.includes('.') || /\.(local|lan|home)$/.test(host);
+}
+
 module.exports = {
+  isLocalNetworkHost,
   APP_PORT,
   listenPreferred,
   CONTENT_SECURITY_POLICY,
