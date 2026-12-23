@@ -9,6 +9,7 @@
  */
 
 import { rateLimitKey } from './limits.js';
+import { providerOrder, workersAiChat } from './providers.js';
 
 const MAX_INPUT_CHARS = 14000;
 const MAX_OUTPUT_TOKENS = 4000;
@@ -121,7 +122,10 @@ export default {
     if (env.APP_KEY && (appKey ? appKey !== env.APP_KEY : env.REQUIRE_APP_KEY === 'true')) {
       return reply(403, { error: 'Atualize o App do Pentecostal para usar o EKS AI.' }, cors);
     }
-    if (!env.AI_API_KEY) return reply(500, { error: 'A ponte está sem a chave da IA.' }, cors);
+    // Sem a chave do Gemini, só segue quem pode usar o Workers AI (as rotas de livro precisam dela).
+    if (!env.AI_API_KEY && (pdfRoute || !providerOrder(env).includes('workers-ai'))) {
+      return reply(500, { error: 'A ponte está sem a chave da IA.' }, cors);
+    }
 
     // Limite por aparelho (IP) para ninguém gastar a cota gratuita de todo mundo.
     if (env.LIMITER) {
@@ -157,57 +161,71 @@ export default {
     if (messages.length === 0) return reply(400, { error: 'Pedido sem mensagens.' }, cors);
     if (size > MAX_INPUT_CHARS) return reply(413, { error: 'Texto grande demais para a IA.' }, cors);
 
-    // Modelo principal e reservas: se a cota de um acabar (429), ele estiver sobrecarregado (503)
-    // ou sumir (404), tenta o próximo. No Gemini cada modelo tem a sua própria cota gratuita.
-    const models = [env.AI_MODEL, ...String(env.AI_FALLBACK_MODELS || '').split(',')]
-      .map((m) => m && m.trim())
-      .filter(Boolean);
     const temperature =
       typeof input.temperature === 'number' ? Math.min(Math.max(input.temperature, 0), 1.2) : 0.6;
+    const options = { json: !!input.json, temperature, maxTokens: MAX_OUTPUT_TOKENS };
 
-    let upstream = null;
-    // Se algum modelo bateu na cota, é isso que a pessoa precisa saber, mesmo que um
-    // reserva depois falhe por outro motivo (ex.: modelo aposentado, 404).
+    // Cada provedor na ordem do AI_PROVIDERS; o primeiro que responder vale.
     let sawQuota = false;
-    for (const model of models) {
-      const res = await fetch(`${env.AI_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.AI_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          messages,
-          temperature,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          // Gemini "pensa" antes de responder e isso gasta o limite da resposta.
-          ...(env.AI_REASONING_EFFORT ? { reasoning_effort: env.AI_REASONING_EFFORT } : {}),
-          ...(input.json ? { response_format: { type: 'json_object' } } : {}),
-        }),
-      }).catch(() => null);
-      if (!res) continue;
-      upstream = res;
-      if (res.status === 429) sawQuota = true;
-      if (![404, 429, 500, 503].includes(res.status)) break;
+    let failure = null;
+    for (const provider of providerOrder(env)) {
+      const result =
+        provider === 'gemini' ? await geminiChat(env, messages, options) : await workersAiChat(env, messages, options);
+      if (result.ok) return reply(200, { content: result.content }, cors);
+      if (result.quota) sawQuota = true;
+      else failure ??= result;
     }
-
-    const retriable = !upstream || [404, 429, 500, 503].includes(upstream.status);
-    if (sawQuota && retriable) {
+    // Se algum bateu na cota, é isso que a pessoa precisa saber.
+    if (sawQuota) {
       return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
     }
-    if (!upstream) return reply(502, { error: 'O EKS AI está fora do ar agora.' }, cors);
-    if (upstream.status === 429) {
-      return reply(429, { error: 'O EKS AI atingiu o limite gratuito por agora. Tente mais tarde.' }, cors);
-    }
-    if (!upstream.ok) return reply(502, { error: `O EKS AI respondeu com erro (${upstream.status}).` }, cors);
-
-    const data = await upstream.json().catch(() => null);
-    const content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== 'string') return reply(502, { error: 'Resposta inesperada do EKS AI.' }, cors);
-    return reply(200, { content }, cors);
+    return reply(failure?.status ?? 502, { error: failure?.error ?? 'O EKS AI está fora do ar agora.' }, cors);
   },
 };
+
+/**
+ * Pedido ao Gemini (API no padrão OpenAI), com o modelo principal e as reservas: se a cota de
+ * um acabar (429), ele estiver sobrecarregado (503) ou sumir (404), tenta o próximo. No Gemini
+ * cada modelo tem a sua própria cota gratuita.
+ */
+async function geminiChat(env, messages, { json, temperature, maxTokens }) {
+  if (!env.AI_API_KEY) return { ok: false, status: 500, error: 'A ponte está sem a chave da IA.' };
+  let upstream = null;
+  // Se algum modelo bateu na cota, é isso que vale, mesmo que um reserva depois falhe por
+  // outro motivo (ex.: modelo aposentado, 404).
+  let sawQuota = false;
+  for (const model of geminiModels(env)) {
+    const res = await fetch(`${env.AI_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.AI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        // Gemini "pensa" antes de responder e isso gasta o limite da resposta.
+        ...(env.AI_REASONING_EFFORT ? { reasoning_effort: env.AI_REASONING_EFFORT } : {}),
+        ...(json ? { response_format: { type: 'json_object' } } : {}),
+      }),
+    }).catch(() => null);
+    if (!res) continue;
+    upstream = res;
+    if (res.status === 429) sawQuota = true;
+    if (![404, 429, 500, 503].includes(res.status)) break;
+  }
+
+  const retriable = !upstream || [404, 429, 500, 503].includes(upstream.status);
+  if (sawQuota && retriable) return { ok: false, quota: true };
+  if (!upstream) return { ok: false, status: 502, error: 'O EKS AI está fora do ar agora.' };
+  if (!upstream.ok) return { ok: false, status: 502, error: `O EKS AI respondeu com erro (${upstream.status}).` };
+  const data = await upstream.json().catch(() => null);
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string') return { ok: false, status: 502, error: 'Resposta inesperada do EKS AI.' };
+  return { ok: true, content };
+}
 
 // ---------------------------------------------------------------------------
 // Livros em PDF: a pessoa manda o PDF uma vez (POST /pdf) e depois faz quantas perguntas

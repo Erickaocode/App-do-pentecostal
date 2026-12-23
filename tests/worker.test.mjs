@@ -169,6 +169,71 @@ describe('/chat', () => {
   });
 });
 
+describe('Workers AI (reserva do Gemini)', () => {
+  const quota = { status: 429, body: {} };
+  /** Workers AI de mentira: guarda os pedidos e responde o que o teste mandar. */
+  function fakeAi(answer) {
+    const calls = [];
+    return {
+      calls,
+      run: async (model, input) => {
+        calls.push({ model, input });
+        if (answer instanceof Error) throw answer;
+        return typeof answer === 'function' ? answer(input) : answer;
+      },
+    };
+  }
+
+  test('Gemini sem cota: o Workers AI responde', async () => {
+    mockUpstream([quota, quota]);
+    const AI = fakeAi({ response: 'Hebreus 11:1' });
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ AI, WORKERS_AI_MODEL: '@cf/teste' }) });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).content, 'Hebreus 11:1');
+    assert.equal(AI.calls[0].model, '@cf/teste');
+    assert.deepEqual(AI.calls[0].input.messages, chatBody.messages);
+  });
+
+  test('modelo novo do Workers AI responde no formato OpenAI', async () => {
+    mockUpstream([quota, quota]);
+    const AI = fakeAi({ choices: [{ message: { content: 'Salmos 23:1' } }] });
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ AI }) });
+    assert.equal((await res.json()).content, 'Salmos 23:1');
+  });
+
+  test('os dois sem resposta: avisa o limite', async () => {
+    mockUpstream([quota, quota]);
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ AI: fakeAi(new Error('sem neurons')) }) });
+    assert.equal(res.status, 429);
+    assert.match((await res.json()).error, /limite/);
+  });
+
+  test('com o Workers AI primeiro, o Gemini nem é chamado', async () => {
+    const calls = mockUpstream([]);
+    const AI = fakeAi({ response: 'ok' });
+    const res = await call('/chat', { body: chatBody, env: makeEnv({ AI, AI_PROVIDERS: 'workers-ai,gemini' }) });
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 0);
+  });
+
+  test('JSON que o modelo não consegue cumprir: tenta de novo sem o formato', async () => {
+    mockUpstream([quota, quota]);
+    const AI = fakeAi((input) => {
+      if (input.response_format) throw new Error("JSON Mode couldn't be met");
+      return { response: '{\"versiculos\":[]}' };
+    });
+    const res = await call('/chat', { body: { ...chatBody, json: true }, env: makeEnv({ AI }) });
+    assert.equal(res.status, 200);
+    assert.equal(AI.calls.length, 2);
+  });
+
+  test('sem o Workers AI ligado, nada muda', async () => {
+    mockUpstream([quota, quota]);
+    const res = await call('/chat', { body: chatBody });
+    assert.equal(res.status, 429);
+  });
+});
+
 describe('/pdf (envio do livro)', () => {
   test('arquivo que não é PDF é recusado', async () => {
     mockUpstream([]);
