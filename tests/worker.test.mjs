@@ -425,3 +425,69 @@ describe('/pdf/ask e /pdf/delete', () => {
     assert.deepEqual(await res.json(), { content: 'Resumo.' });
   });
 });
+
+describe('recursos pagos (REQUIRE_LICENSE)', async () => {
+  const { grantLicense } = await import('../ai-proxy/license.js');
+  const kv = () => {
+    const data = new Map();
+    return { get: async (k) => data.get(k) ?? null, put: async (k, v) => void data.set(k, v) };
+  };
+  const outline = { task: 'outline', input: { title: 'Fé' }, json: true };
+  const suggest = { task: 'suggest', input: { text: 'tenho medo' }, json: true };
+
+  async function setup(plan, now = new Date()) {
+    const LICENSES = kv();
+    const { code } = plan ? await grantLicense(LICENSES, { plan, email: 'a@b.com', now }) : { code: '' };
+    return { env: makeEnv({ REQUIRE_LICENSE: 'true', LICENSES }), headers: code ? { 'X-License': code } : {} };
+  }
+
+  test('trava desligada: nada muda, mesmo sem licença', async () => {
+    mockUpstream([chatOk]);
+    assert.equal((await call('/chat', { body: outline })).status, 200);
+  });
+
+  test('trava ligada sem licença: 402 com aviso para assinar', async () => {
+    mockUpstream([]);
+    const { env } = await setup(null);
+    const res = await call('/chat', { body: suggest, env });
+    assert.equal(res.status, 402);
+    assert.match((await res.json()).error, /Assinaturas/);
+  });
+
+  test('Premium sugere, mas não monta esboço', async () => {
+    const { env, headers } = await setup('premium');
+    mockUpstream([chatOk]);
+    assert.equal((await call('/chat', { body: suggest, env, headers })).status, 200);
+    mockUpstream([]);
+    assert.equal((await call('/chat', { body: outline, env, headers })).status, 402);
+  });
+
+  test('Pro e Vitalício montam esboço', async () => {
+    for (const plan of ['pro', 'vitalicio']) {
+      const { env, headers } = await setup(plan);
+      mockUpstream([chatOk]);
+      assert.equal((await call('/chat', { body: outline, env, headers })).status, 200, plan);
+    }
+  });
+
+  test('licença vencida não vale', async () => {
+    const { env, headers } = await setup('pro', new Date(Date.now() - 31 * 24 * 60 * 60 * 1000));
+    mockUpstream([]);
+    assert.equal((await call('/chat', { body: outline, env, headers })).status, 402);
+  });
+
+  test('livros em PDF pedem Pro', async () => {
+    const premium = await setup('premium');
+    mockUpstream([]);
+    const ask = { file: 'files/abc123', prompt: 'Resuma' };
+    assert.equal((await call('/pdf/ask', { body: ask, env: premium.env, headers: premium.headers })).status, 402);
+    const pro = await setup('pro');
+    mockUpstream([{ status: 200, body: { candidates: [{ content: { parts: [{ text: 'ok' }] } }] } }]);
+    assert.equal((await call('/pdf/ask', { body: ask, env: pro.env, headers: pro.headers })).status, 200);
+  });
+
+  test('o navegador pode mandar o cabeçalho da licença', async () => {
+    const res = await call('/chat', { method: 'OPTIONS', headers: { Origin: 'https://erickaocode.github.io' } });
+    assert.match(res.headers.get('Access-Control-Allow-Headers'), /X-License/);
+  });
+});

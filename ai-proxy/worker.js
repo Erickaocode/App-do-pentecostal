@@ -12,6 +12,7 @@ import { rateLimitKey } from './limits.js';
 import { providerOrder, workersAiChat } from './providers.js';
 import { buildTaskMessages } from './tasks.js';
 import { BILLING_ROUTES } from './billing.js';
+import { planAllows, readLicense } from './license.js';
 
 const MAX_INPUT_CHARS = 14000;
 const MAX_OUTPUT_TOKENS = 4000;
@@ -34,7 +35,7 @@ function corsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': allowed && origin ? origin : ALLOWED_ORIGINS[0],
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-File-Name',
+    'Access-Control-Allow-Headers': 'Content-Type, X-File-Name, X-License',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
     allowed: String(allowed),
@@ -92,6 +93,20 @@ async function readJson(request) {
   } catch {
     return null;
   }
+}
+
+const PRO_ONLY = 'Recurso do plano Pro. Assine na aba Assinaturas.';
+const PREMIUM_ONLY = 'Recurso dos planos pagos. Assine na aba Assinaturas.';
+
+/**
+ * A licença do cabeçalho X-License libera o recurso? Só confere com REQUIRE_LICENSE = "true":
+ * até lá (convidados sem código, APKs antigos) tudo segue liberado como antes.
+ */
+async function licenseAllows(env, request, need) {
+  if (env.REQUIRE_LICENSE !== 'true') return true;
+  if (!env.LICENSES) return false;
+  const license = await readLicense(env.LICENSES, request.headers.get('X-License'));
+  return Boolean(license && planAllows(license.plan, need));
 }
 
 /** O aparelho (IP ou faixa IPv6) passou do limite de pedidos? */
@@ -162,7 +177,10 @@ export default {
       }
     }
 
-    if (pdfRoute) return pdfRoute(request, env, cors);
+    if (pdfRoute) {
+      if (!(await licenseAllows(env, request, 'pro'))) return reply(402, { error: PRO_ONLY }, cors);
+      return pdfRoute(request, env, cors);
+    }
 
     const input = await readJson(request);
     if (input === undefined) return reply(413, { error: 'Texto grande demais para a IA.' }, cors);
@@ -183,6 +201,11 @@ export default {
       : [];
     const size = messages.reduce((n, m) => n + m.content.length, 0);
     if (messages.length === 0) return reply(400, { error: 'Pedido sem mensagens.' }, cors);
+    // Esboço é do Pro; sugestões, do Premium para cima (só com REQUIRE_LICENSE ligado).
+    const need = input.task === 'outline' ? 'pro' : 'premium';
+    if (!(await licenseAllows(env, request, need))) {
+      return reply(402, { error: need === 'pro' ? PRO_ONLY : PREMIUM_ONLY }, cors);
+    }
     if (size > MAX_INPUT_CHARS) return reply(413, { error: 'Texto grande demais para a IA.' }, cors);
 
     const temperature =
