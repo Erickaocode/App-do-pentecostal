@@ -13,11 +13,20 @@ AI_FALLBACK_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-flash-latest,gemi
 AI_REASONING_EFFORT = "none"
 # A chave NÃO fica aqui: npx wrangler secret put AI_API_KEY
 
+# Ordem dos provedores. O Workers AI (IA da Cloudflare, sem chave) é a reserva do Gemini;
+# para ele virar o principal: AI_PROVIDERS = "workers-ai,gemini".
+AI_PROVIDERS = "gemini,workers-ai"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
 # Código do app (vai em ?app= em cada pedido; o mesmo de src/ai/engine.ts). Não é segredo
 # (está no código do app), mas barra quem usa a ponte de fora do app.
 APP_KEY = "fJ0Nu_trUGqli34C"
 # "false" enquanto houver APKs antigos (sem o código) em uso; depois, mudar para "true".
 REQUIRE_APP_KEY = "false"
+
+# Workers AI: a IA da própria Cloudflare, na mesma conta.
+[ai]
+binding = "AI"
 
 # Até 8 pedidos por minuto por aparelho (IP).
 [[ratelimits]]
