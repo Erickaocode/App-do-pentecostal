@@ -113,6 +113,14 @@ describe('PicPay: situação da cobrança', () => {
   test('id estranho nem chega ao PicPay', async () => {
     mockPicpay({});
     await assert.rejects(chargeStatus(env, '../admin'), /Cobrança inválida/);
+    await assert.rejects(chargeStatus(env, '-abc'), /Cobrança inválida/);
+    await assert.rejects(chargeStatus(env, 'a.b'), /Cobrança inválida/);
+  });
+
+  test('id em UUID (o link curto do PicPay redireciona para ele) é aceito', async () => {
+    const uuid = '52e354be-6e4b-42c5-957b-c3a90311e04e';
+    mockPicpay({ '/oauth2/token': token, [`/v1/paymentlink/${uuid}/transactions`]: { body: { transactions: [{ status: 'PAYED' }] } } });
+    assert.equal(await chargeStatus(env, uuid), 'paid');
   });
 
   test('fechar o link depois de pago', async () => {

@@ -17,7 +17,7 @@ import {
   reverseGrant,
   revokeLicense,
 } from './license.js';
-import { chargeStatus, closeCharge, createCharge, isConfigured, PaymentError } from './payments/picpay.js';
+import { chargeStatus, closeCharge, createCharge, isChargeId, isConfigured, PaymentError } from './payments/picpay.js';
 
 /** Para onde o PicPay manda a pessoa depois de pagar. */
 const RETURN_URL = 'https://erickaocode.github.io/App-do-pentecostal/web/pago/';
@@ -43,7 +43,7 @@ function sameSecret(a, b) {
 }
 
 async function readCharge(env, id) {
-  if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(id)) return null;
+  if (!isChargeId(id)) return null;
   const raw = await env.LICENSES.get(`charge:${id}`).catch(() => null);
   try {
     return raw ? JSON.parse(raw) : null;
@@ -145,10 +145,17 @@ async function payWebhook(input, env, request) {
   }
   if (!env.LICENSES) return UNAVAILABLE;
   const charge = input?.data?.charge ?? {};
-  const id =
-    (typeof charge.paymentLinkId === 'string' && charge.paymentLinkId) ||
-    String(charge.checkoutLink ?? '').split('/').filter(Boolean).pop();
-  const record = await readCharge(env, id);
+  // O aviso pode trazer o id em UUID e o link curto: procura a cobrança pelos dois.
+  const candidates = [charge.paymentLinkId, String(charge.checkoutLink ?? '').split('/').filter(Boolean).pop()];
+  let id = null;
+  let record = null;
+  for (const candidate of candidates) {
+    record = await readCharge(env, candidate);
+    if (record) {
+      id = candidate;
+      break;
+    }
+  }
   // Cobrança que não é deste app (ou já apagada): só confirma o recebimento.
   if (!record) return [200, { ok: true }];
   try {

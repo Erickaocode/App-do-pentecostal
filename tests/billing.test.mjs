@@ -197,6 +197,21 @@ describe('/pay/webhook (aviso do PicPay)', () => {
     assert.equal(licenses.length, 1);
   });
 
+  test('aviso com UUID no paymentLinkId e o link curto no checkoutLink acha a cobrança', async () => {
+    const env = makeEnv();
+    const { data } = await start(env);
+    state.paid = true;
+    const body = {
+      data: {
+        transaction: { status: 'PAYED', id: 't1' },
+        charge: { paymentLinkId: '52e354be-6e4b-42c5-957b-c3a90311e04e', checkoutLink: `https://link.picpay.com/p/${data.chargeId}` },
+      },
+      type: 'PAYMENT',
+    };
+    await call('/pay/webhook', { body, env, key: null, headers: { authorization: 'chave-do-aviso' } });
+    assert.equal(JSON.parse(env.LICENSES.data.get(`charge:${data.chargeId}`)).status, 'paid');
+  });
+
   test('aviso de cobrança desconhecida é ignorado com 200', async () => {
     const res = await call('/pay/webhook', {
       body: aviso('desconhecida'),

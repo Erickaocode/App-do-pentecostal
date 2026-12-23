@@ -19,8 +19,16 @@ let tokenCache = null;
 
 const PLAN_NAMES = { premium: 'Premium (30 dias)', pro: 'Pro (30 dias)', vitalicio: 'Vitalício' };
 
-/** Id do link: só letras e números (vai no caminho da URL do PicPay). */
-const CHARGE_ID = /^[A-Za-z0-9]{1,64}$/;
+/**
+ * Id do link (vai no caminho da URL do PicPay): letras, números e traços, sem traço nas pontas.
+ * O PicPay usa dois formatos: o do link curto (17979993046b2b4ac8cde9c) e um UUID, para onde
+ * o link curto redireciona (52e354be-6e4b-42c5-957b-c3a90311e04e).
+ */
+const CHARGE_ID = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?$/;
+
+export function isChargeId(id) {
+  return typeof id === 'string' && CHARGE_ID.test(id);
+}
 
 export class PaymentError extends Error {}
 
