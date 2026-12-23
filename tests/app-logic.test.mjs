@@ -8,7 +8,7 @@ import { escapeHtml, isHtml, noteToPlainText, plainToHtml, toNoteHtml } from '..
 import { findReferences } from '../src/suggest/references.ts';
 import { addDaysToKey, computeStreak, dayNumber } from '../src/utils/dates.ts';
 import { insightsHtmlParts, insightsPrompt, parseInsights } from '../src/ai/bookInsights.ts';
-import { isUnsafeStyle } from '../src/utils/sanitizeNoteHtml.ts';
+import { cleanClassList, isUnsafeStyle } from '../src/utils/sanitizeNoteHtml.ts';
 
 // Livros de verdade, do mesmo banco que vai no app.
 const bible = new DatabaseSync(fileURLToPath(new URL('../assets/bible/blivre.db', import.meta.url)), { readOnly: true });
@@ -186,6 +186,13 @@ describe('estilo das anotações', () => {
   test('comentário de CSS não esconde a posição fixa', () => {
     assert.equal(isUnsafeStyle('position:/**/fixed;inset:0;z-index:99'), true);
     assert.equal(isUnsafeStyle('position/* x */:\n fixed'), true);
+  });
+
+  test('classes: só as do próprio editor (as do app imitariam a tela)', () => {
+    assert.equal(cleanClassList('checklist'), 'checklist');
+    assert.equal(cleanClassList('checked  css-175oi2r r-position-u8s1d'), 'checked');
+    assert.equal(cleanClassList('r-position-u8s1d'), '');
+    assert.equal(cleanClassList('DASHED'), '');
   });
 
   test('imagens de fora não passam, nem disfarçadas', () => {

@@ -35,12 +35,25 @@ export function isUnsafeStyle(style: string): boolean {
   return UNSAFE_STYLE.test(style.replace(/\/\*[\s\S]*?(\*\/|$)/g, ''));
 }
 
+/** Classes que o editor usa nas listas. As classes do app (React Native Web) imitariam a tela. */
+const EDITOR_CLASSES = new Set(['checklist', 'checked', 'dashed']);
+
+export function cleanClassList(value: string): string {
+  return value
+    .split(/\s+/)
+    .filter((name) => EDITOR_CLASSES.has(name))
+    .join(' ');
+}
 
 function cleanElement(el: Element): void {
   for (const attr of Array.from(el.attributes)) {
     const name = attr.name.toLowerCase();
     if (!ALLOWED_ATTRS.has(name) || (name === 'style' && isUnsafeStyle(attr.value))) {
       el.removeAttribute(attr.name);
+    } else if (name === 'class') {
+      const kept = cleanClassList(attr.value);
+      if (kept) el.setAttribute('class', kept);
+      else el.removeAttribute('class');
     }
   }
 }
