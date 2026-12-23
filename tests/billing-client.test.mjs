@@ -96,3 +96,49 @@ describe('conferir um código', () => {
     assert.equal(await checkLicense('ABCD-EFGH-JKMN-PQRS'), null);
   });
 });
+
+describe('plano que vale no aparelho', async () => {
+  const { effectivePlan, licenseHeader, parsePendingPayment, parseStoredLicense, setActiveLicenseCode } = await import(
+    '../src/billing/license.ts'
+  );
+  const lic = (plan, expiresAt) => ({ code: 'ABCD-EFGH-JKMN-PQRS', plan, expiresAt, checkedAt: '2026-12-01T00:00:00.000Z' });
+  const now = new Date('2026-12-22T12:00:00Z');
+
+  test('sem licença: Base', () => {
+    assert.equal(effectivePlan(null, now), 'base');
+  });
+
+  test('mensal em dia vale, mesmo sem internet para conferir de novo', () => {
+    assert.equal(effectivePlan(lic('pro', '2026-12-30T00:00:00.000Z'), now), 'pro');
+  });
+
+  test('mensal vencido volta ao Base', () => {
+    assert.equal(effectivePlan(lic('premium', '2026-12-20T00:00:00.000Z'), now), 'base');
+  });
+
+  test('Vitalício não vence', () => {
+    assert.equal(effectivePlan(lic('vitalicio', null), new Date('2050-01-01')), 'vitalicio');
+  });
+
+  test('licença guardada estragada ou adulterada é ignorada', () => {
+    assert.deepEqual(parseStoredLicense(JSON.stringify(lic('pro', null))), lic('pro', null));
+    for (const raw of [null, '', '{', '{"plan":"pro"}', JSON.stringify(lic('ouro', null)), JSON.stringify({ ...lic('pro', null), code: 5 })]) {
+      assert.equal(parseStoredLicense(raw), null, String(raw));
+    }
+  });
+
+  test('pagamento pendente guardado', () => {
+    const pending = { chargeId: 'abc', claim: 'segredo', plan: 'pro' };
+    assert.deepEqual(parsePendingPayment(JSON.stringify(pending)), pending);
+    assert.equal(parsePendingPayment('{"chargeId":"abc"}'), null);
+    assert.equal(parsePendingPayment(null), null);
+  });
+
+  test('cabeçalho da licença só quando há código', () => {
+    setActiveLicenseCode(null);
+    assert.deepEqual(licenseHeader(), {});
+    setActiveLicenseCode('ABCD-EFGH-JKMN-PQRS');
+    assert.deepEqual(licenseHeader(), { 'X-License': 'ABCD-EFGH-JKMN-PQRS' });
+    setActiveLicenseCode(null);
+  });
+});
