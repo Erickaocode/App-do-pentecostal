@@ -192,7 +192,21 @@ async function aiOutline(
   const answer = await aiChat(
     engine,
     buildOutlineMessages({ ...req, hints: hints.map(verseLabel) }),
-    { json: true, temperature: 0.7 }
+    {
+      json: true,
+      temperature: 0.7,
+      task: {
+        name: 'outline',
+        input: {
+          title: req.title,
+          baseText: req.baseText,
+          notes: req.notes?.slice(0, 1500),
+          style: req.style?.slice(0, 2400),
+          profile: req.profile,
+          hints: hints.map(verseLabel),
+        },
+      },
+    }
   );
   const data = parseJsonLoose<AiOutline>(answer);
   // Um ponto escrito só como texto vira o título dele.
