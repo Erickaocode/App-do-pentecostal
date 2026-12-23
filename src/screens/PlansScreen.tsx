@@ -1,13 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BillingError, paymentStatus, startPayment, type PaidPlan } from '../billing/client';
-import { parsePendingPayment, PENDING_PAYMENT_KEY, renewalDue, type PendingPayment } from '../billing/license';
+import { BillingError, paymentStatus, startPayment, type PaidPlan, type StoredLicense } from '../billing/client';
+import {
+  addPendingPayment,
+  checkPendingPayments,
+  parsePendingPayments,
+  PENDING_PAYMENT_KEY,
+  purchaseFor,
+  type PendingPayment,
+} from '../billing/license';
 import { IS_VITALICIO_EDITION, usePlan, type PlanId } from '../context/PlanContext';
 import { useTheme } from '../context/ThemeContext';
 import { useUserDb } from '../db/UserDbProvider';
 import { getSetting, setSetting } from '../db/userQueries';
 import type { ThemeColors } from '../theme';
+import { confirmAction } from '../utils/dialogs';
 
 interface Plan {
   id: PlanId;
@@ -74,6 +82,7 @@ const PLANS: Plan[] = [
 ];
 
 const PLAN_NAMES: Record<PlanId, string> = { base: 'Base', premium: 'Premium', pro: 'Pro', vitalicio: 'Vitalício' };
+const PLAN_RANK: Record<PaidPlan, number> = { premium: 1, pro: 2, vitalicio: 3 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function formatDate(iso: string): string {
@@ -93,7 +102,7 @@ export function PlansScreen() {
   const testMode = __DEV__ && !IS_VITALICIO_EDITION;
 
   const [email, setEmail] = useState('');
-  const [pending, setPending] = useState<PendingPayment | null>(null);
+  const [pending, setPending] = useState<PendingPayment[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [codeOpen, setCodeOpen] = useState(false);
@@ -103,7 +112,7 @@ export function PlansScreen() {
     let cancelled = false;
     getSetting(db, PENDING_PAYMENT_KEY)
       .then((raw) => {
-        if (!cancelled) setPending(parsePendingPayment(raw));
+        if (!cancelled) setPending(parsePendingPayments(raw));
       })
       .catch(() => {});
     return () => {
@@ -111,12 +120,12 @@ export function PlansScreen() {
     };
   }, [db]);
 
-  function keepPending(next: PendingPayment | null) {
+  function keepPending(next: PendingPayment[]) {
     setPending(next);
-    setSetting(db, PENDING_PAYMENT_KEY, next ? JSON.stringify(next) : '').catch(() => {});
+    setSetting(db, PENDING_PAYMENT_KEY, next.length ? JSON.stringify(next) : '').catch(() => {});
   }
 
-  async function handleBuy(planId: PaidPlan, renew: boolean) {
+  async function handleBuy(planId: PaidPlan, code?: string) {
     const typed = email.trim();
     if (!EMAIL.test(typed)) {
       setNotice({ tone: 'error', text: 'Digite o seu e-mail no campo acima para receber o recibo e recuperar a assinatura.' });
@@ -125,8 +134,8 @@ export function PlansScreen() {
     setBusy(planId);
     setNotice(null);
     try {
-      const charge = await startPayment(planId, typed, renew ? license?.code : undefined);
-      keepPending({ chargeId: charge.chargeId, claim: charge.claim, plan: planId });
+      const charge = await startPayment(planId, typed, code);
+      keepPending(addPendingPayment(pending, { chargeId: charge.chargeId, claim: charge.claim, plan: planId }));
       setNotice({ tone: 'ok', text: 'Abrimos o pagamento do PicPay. Depois de pagar, volte aqui e toque em "Já paguei".' });
       await Linking.openURL(charge.checkoutUrl);
     } catch (error) {
@@ -136,24 +145,58 @@ export function PlansScreen() {
     }
   }
 
+  /**
+   * Confere todos os pagamentos em andamento. Devolve true se algum foi pago (a licença fica
+   * guardada e a pessoa vê o código).
+   */
+  async function settlePending(): Promise<{ paid: boolean; remaining: PendingPayment[]; failed: boolean }> {
+    const result = await checkPendingPayments(pending, (item) => paymentStatus(item.chargeId, item.claim));
+    keepPending(result.remaining);
+    if (result.licenses.length) {
+      const best = result.licenses.reduce((a, b) => (PLAN_RANK[b.plan] > PLAN_RANK[a.plan] ? b : a));
+      saveLicense(best);
+      const codes = [...new Set(result.licenses.map((l: StoredLicense) => l.code))].join(', ');
+      setNotice({
+        tone: 'ok',
+        text: `Pagamento confirmado! Seu plano ${PLAN_NAMES[best.plan]} já está ativo. Anote o código ${codes}: ele ativa o plano em outro aparelho e serve para renovar.`,
+      });
+    } else if (result.failed) {
+      setNotice({ tone: 'error', text: 'Sem conexão para conferir o pagamento. Confira a internet e tente de novo.' });
+    } else if (result.refunded.length && !result.remaining.length) {
+      setNotice({ tone: 'error', text: 'O PicPay devolveu este pagamento, então o plano não foi liberado.' });
+    }
+    return { paid: result.licenses.length > 0, remaining: result.remaining, failed: result.failed };
+  }
+
   async function handleCheckPayment() {
-    if (!pending) return;
+    if (!pending.length) return;
     setBusy('status');
     setNotice(null);
     try {
-      const result = await paymentStatus(pending.chargeId, pending.claim);
-      if (result.status === 'paid') {
-        saveLicense(result.license);
-        keepPending(null);
-        setNotice({
-          tone: 'ok',
-          text: `Pagamento confirmado! Seu plano ${PLAN_NAMES[result.license.plan]} já está ativo. Guarde o código ${result.license.code} para usar em outro aparelho.`,
-        });
-      } else {
+      const { paid, remaining, failed } = await settlePending();
+      if (!paid && !failed && remaining.length) {
         setNotice({ tone: 'error', text: 'Ainda não recebemos a confirmação do PicPay. Pode levar alguns instantes: tente de novo daqui a pouco.' });
       }
-    } catch (error) {
-      setNotice({ tone: 'error', text: error instanceof BillingError ? error.message : 'Não foi possível conferir agora.' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleGiveUp() {
+    const ok = await confirmAction({
+      title: 'Não vai pagar?',
+      message: 'Se você já pagou, toque em Cancelar e depois em "Já paguei": é ele que libera o seu plano.',
+      confirmText: 'Não vou pagar',
+    });
+    if (!ok) return;
+    setBusy('status');
+    setNotice(null);
+    try {
+      // Confere antes de esquecer: quem pagou e tocou aqui sem querer não perde o plano.
+      const { paid, failed } = await settlePending();
+      if (failed) return;
+      keepPending([]);
+      if (!paid) setNotice({ tone: 'ok', text: 'Pagamento cancelado. Nada foi cobrado.' });
     } finally {
       setBusy(null);
     }
@@ -177,8 +220,6 @@ export function PlansScreen() {
       setBusy(null);
     }
   }
-
-  const canRenew = renewalDue(license);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -204,9 +245,13 @@ export function PlansScreen() {
         </View>
       ) : null}
 
-      {pending && !IS_VITALICIO_EDITION ? (
+      {pending.length > 0 && !IS_VITALICIO_EDITION ? (
         <View style={styles.panel}>
-          <Text style={styles.panelTitle}>Pagamento do plano {PLAN_NAMES[pending.plan]} em andamento</Text>
+          <Text style={styles.panelTitle}>
+            {pending.length === 1
+              ? `Pagamento do plano ${PLAN_NAMES[pending[0].plan]} em andamento`
+              : `${pending.length} pagamentos em andamento`}
+          </Text>
           <Text style={styles.panelText}>Depois de pagar no PicPay, toque em "Já paguei" para liberar o plano.</Text>
           <View style={styles.row}>
             <Pressable
@@ -221,11 +266,11 @@ export function PlansScreen() {
               )}
             </Pressable>
             <Pressable
-              onPress={() => keepPending(null)}
+              onPress={handleGiveUp}
               disabled={busy !== null}
               style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
             >
-              <Text style={styles.buttonText}>Cancelar</Text>
+              <Text style={styles.buttonText}>Não vou pagar</Text>
             </Pressable>
           </View>
         </View>
@@ -258,20 +303,25 @@ export function PlansScreen() {
 
       {PLANS.map((plan) => {
         const isCurrent = plan.id === current;
-        const renew = isCurrent && canRenew;
         const paid = plan.id !== 'base';
+        // A licença guardada (mesmo vencida) decide: renovar usa o mesmo código, nunca cria outro.
+        const purchase = paid ? purchaseFor(plan.id as PaidPlan, license) : null;
+        const renew = purchase?.action === 'renew';
         const label = testMode
           ? isCurrent
             ? 'Seu plano atual'
             : 'Usar este plano (teste)'
           : renew
             ? 'Renovar por mais 30 dias'
-            : isCurrent
+            : purchase?.action === 'current' || (isCurrent && !purchase)
               ? 'Seu plano atual'
-              : paid
-                ? 'Assinar'
-                : 'Incluído';
-        const disabled = busy !== null || IS_VITALICIO_EDITION || (!testMode && ((isCurrent && !renew) || !paid));
+              : purchase?.action === 'blocked'
+                ? 'Incluído no seu plano'
+                : paid
+                  ? 'Assinar'
+                  : 'Incluído';
+        const canBuy = purchase?.action === 'renew' || purchase?.action === 'buy';
+        const disabled = busy !== null || IS_VITALICIO_EDITION || (!testMode && !canBuy);
         const primary = (plan.highlight && !isCurrent) || renew;
         return (
           <View key={plan.id} style={[styles.card, plan.highlight && styles.cardHighlight]}>
@@ -303,7 +353,13 @@ export function PlansScreen() {
 
             <Pressable
               disabled={disabled}
-              onPress={() => (testMode ? setPlan(plan.id) : handleBuy(plan.id as PaidPlan, renew))}
+              onPress={() =>
+                testMode
+                  ? setPlan(plan.id)
+                  : purchase && 'code' in purchase
+                    ? handleBuy(plan.id as PaidPlan, purchase.code)
+                    : handleBuy(plan.id as PaidPlan)
+              }
               style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, pressed && styles.pressed]}
             >
               {busy === plan.id ? (

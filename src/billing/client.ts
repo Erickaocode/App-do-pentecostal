@@ -79,13 +79,14 @@ export async function startPayment(
 export async function paymentStatus(
   chargeId: string,
   claim: string
-): Promise<{ status: 'pending' } | { status: 'paid'; license: StoredLicense }> {
+): Promise<{ status: 'pending' } | { status: 'refunded' } | { status: 'paid'; license: StoredLicense }> {
   const { status, data } = await post('/pay/status', { chargeId, claim });
   if (status !== 200) throw failure(status, data);
   if (data?.status === 'paid' && typeof data.code === 'string') {
     const license = toLicense(data.code, data);
     if (license) return { status: 'paid', license };
   }
+  if (data?.status === 'refunded') return { status: 'refunded' };
   return { status: 'pending' };
 }
 
