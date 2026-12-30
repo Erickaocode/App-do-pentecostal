@@ -96,9 +96,10 @@ describe('conferir um código', () => {
     await assert.rejects(checkLicense('ABCD-EFGH-JKMN-PQRS'), BillingError);
   });
 
-  test('plano desconhecido na resposta não vale', async () => {
-    mockBridge([{ body: { plan: 'ouro', expiresAt: null } }]);
-    assert.equal(await checkLicense('ABCD-EFGH-JKMN-PQRS'), null);
+  test('resposta sem um plano conhecido lança erro (null apagaria o código guardado)', async () => {
+    mockBridge([{ body: { plan: 'ouro', expiresAt: null } }, { body: {} }]);
+    await assert.rejects(checkLicense('ABCD-EFGH-JKMN-PQRS'), BillingError);
+    await assert.rejects(checkLicense('ABCD-EFGH-JKMN-PQRS'), BillingError);
   });
 });
 

@@ -101,5 +101,7 @@ export async function checkLicense(text: string): Promise<StoredLicense | null> 
   const { status, data } = await post('/license', { code });
   if (status === 404 && data?.unknown === true) return null;
   if (status !== 200) throw failure(status, data);
-  return toLicense(code, data);
+  const license = toLicense(code, data);
+  if (!license) throw new BillingError('Resposta inesperada ao conferir o código. Tente de novo.');
+  return license;
 }
