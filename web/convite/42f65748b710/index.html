@@ -235,12 +235,13 @@
       <div class="panel" id="panel-android" role="tabpanel">
         <h3>Android</h3>
         <ol class="steps">
-          <li>Toque em <strong>Baixar para Android</strong> e espere o download terminar (cerca de 90 MB).</li>
-          <li>Abra o arquivo baixado. Se o celular pedir, permita <strong>instalar apps desta fonte</strong>.</li>
-          <li>Toque em <strong>Instalar</strong>. Se você já tinha o app, ele é atualizado e suas anotações continuam lá.</li>
-          <li>Abra o app e veja a aba <strong>Assinaturas</strong>: lá vai estar escrito que você é Fundador Vitalício.</li>
+          <li>Abra esta página no <strong>Chrome</strong> (não funciona por dentro do WhatsApp nem do Instagram).</li>
+          <li>Toque em <strong>Abrir o app no Android</strong> e espere a Bíblia carregar.</li>
+          <li>Toque nos <strong>três pontinhos</strong> do Chrome, no alto da tela, e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
+          <li>Abra pelo ícone novo e veja a aba <strong>Assinaturas</strong>: lá vai estar escrito que você é Fundador Vitalício.</li>
         </ol>
-        <a class="dl" data-link="android" href="#">Baixar para Android</a>
+        <a class="dl" data-link="android" href="#">Abrir o app no Android</a>
+        <p class="hint">Já usa o app no celular? Este é instalado à parte: as anotações do outro continuam nele e não passam para cá. Para projetar no Holyrics, peça o arquivo do app para quem te convidou.</p>
       </div>
 
       <div class="panel" id="panel-iphone" role="tabpanel" hidden>
@@ -296,10 +297,10 @@
 </footer>
 
 <script>
-  // Endereços dos arquivos Vitalício. Deixe vazio ('') enquanto o arquivo não estiver
-  // hospedado: o botão vira "Em breve" e a pessoa pede o arquivo para quem convidou.
+  // Endereços da edição Vitalício: o app web (termina em "/") ou um arquivo para baixar.
+  // Deixe vazio ('') enquanto o arquivo não estiver hospedado: o botão vira "Em breve" e a pessoa pede o arquivo para quem convidou.
   var LINKS = {
-    android: '',
+    android: '../../v/42f65748b710/',
     iphone: '../../v/42f65748b710/',
     windows: '',
     linux: ''
@@ -310,7 +311,7 @@
       var url = LINKS[a.getAttribute('data-link')];
       if (url) {
         a.href = url;
-        if (a.getAttribute('data-link') !== 'iphone') a.setAttribute('download', '');
+        if (!/\/$/.test(url)) a.setAttribute('download', '');
       } else {
         a.classList.add('pending');
         a.removeAttribute('href');
