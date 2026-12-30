@@ -30,6 +30,8 @@ function fetchJson(url) {
         }
         let data = '';
         res.on('data', (chunk) => (data += chunk));
+        // Conexão que cai no meio não chega ao "end": sem isto o botão giraria para sempre.
+        res.on('error', reject);
         res.on('end', () => {
           try {
             resolve(JSON.parse(data));
