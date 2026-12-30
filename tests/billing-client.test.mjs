@@ -122,6 +122,10 @@ describe('plano que vale no aparelho', async () => {
     assert.equal(effectivePlan(lic('premium', '2026-12-20T00:00:00.000Z'), now), 'base');
   });
 
+  test('vencimento ilegível não libera o plano para sempre', () => {
+    assert.equal(effectivePlan(lic('pro', 'data estragada'), now), 'base');
+  });
+
   test('Vitalício não vence', () => {
     assert.equal(effectivePlan(lic('vitalicio', null), new Date('2050-01-01')), 'vitalicio');
   });

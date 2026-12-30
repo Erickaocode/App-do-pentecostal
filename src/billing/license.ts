@@ -21,7 +21,8 @@ const PAID_PLANS: PaidPlan[] = ['premium', 'pro', 'vitalicio'];
  */
 export function effectivePlan(license: StoredLicense | null, now: Date = new Date()): PlanId {
   if (!license) return 'base';
-  if (license.expiresAt && Date.parse(license.expiresAt) <= now.getTime()) return 'base';
+  // Data ilegível vira NaN, que nunca é maior que agora: conta como vencida.
+  if (license.expiresAt && !(Date.parse(license.expiresAt) > now.getTime())) return 'base';
   return license.plan;
 }
 
