@@ -8,6 +8,7 @@ import {
   planAllows,
   PLAN_PRICES,
   readLicense,
+  reverseGrant,
 } from '../ai-proxy/license.js';
 
 function fakeKv() {
@@ -85,6 +86,22 @@ describe('licença no KV', () => {
     const lifetime = await grantLicense(kv, { plan: 'vitalicio', email: 'a@b.com', code, now });
     assert.equal(lifetime.expiresAt, null);
     assert.deepEqual(await readLicense(kv, code, new Date('2040-01-01')), { plan: 'vitalicio', expiresAt: null });
+  });
+
+  test('mensal pago com o código de um Vitalício não derruba o Vitalício', async () => {
+    const kv = fakeKv();
+    const { code } = await grantLicense(kv, { plan: 'vitalicio', email: 'a@b.com', now });
+    const lic = await grantLicense(kv, { plan: 'premium', email: 'a@b.com', code, now });
+    assert.deepEqual(lic, { code, plan: 'vitalicio', expiresAt: null });
+    assert.deepEqual(await readLicense(kv, code, new Date('2040-01-01')), { plan: 'vitalicio', expiresAt: null });
+  });
+
+  test('Vitalício devolvido pode assinar um mensal com o mesmo código', async () => {
+    const kv = fakeKv();
+    const { code } = await grantLicense(kv, { plan: 'vitalicio', email: 'a@b.com', now });
+    await reverseGrant(kv, { code, plan: 'vitalicio', now });
+    const lic = await grantLicense(kv, { plan: 'premium', email: 'a@b.com', code, now });
+    assert.deepEqual(lic, { code, plan: 'premium', expiresAt: plus(now, 30) });
   });
 
   test('vencida ou inexistente não vale', async () => {

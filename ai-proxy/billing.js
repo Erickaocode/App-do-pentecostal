@@ -6,7 +6,7 @@
  * /pay/status. O PicPay também avisa em /pay/webhook. Nos dois casos a ponte CONFERE no
  * PicPay antes de criar a licença: nunca confia no que chega no pedido.
  *
- * KV LICENSES: charge:<id> → { plan, email, renew, claimHash, status, code?, expiresAt? }
+ * KV LICENSES: charge:<id> → { plan, email, renew, claimHash, status, code?, granted?, expiresAt? }
  */
 import {
   codesForEmail,
@@ -78,7 +78,14 @@ async function settle(env, id, record, { recheck = false } = {}) {
     return updated;
   }
   const license = await grantLicense(env.LICENSES, { plan: record.plan, email: record.email, code: record.renew });
-  const updated = { ...record, status: 'paid', code: license.code, expiresAt: license.expiresAt };
+  // `plan` é o que foi pago (a devolução desfaz esse); `granted`, o que ficou valendo no código.
+  const updated = {
+    ...record,
+    status: 'paid',
+    code: license.code,
+    granted: license.plan,
+    expiresAt: license.expiresAt,
+  };
   await saveCharge(env, id, updated);
   await closeCharge(env, id);
   return updated;
@@ -86,7 +93,7 @@ async function settle(env, id, record, { recheck = false } = {}) {
 
 function statusBody(record) {
   return record.status === 'paid'
-    ? { status: 'paid', code: record.code, plan: record.plan, expiresAt: record.expiresAt ?? null }
+    ? { status: 'paid', code: record.code, plan: record.granted ?? record.plan, expiresAt: record.expiresAt ?? null }
     : { status: record.status === 'refunded' ? 'refunded' : 'pending' };
 }
 

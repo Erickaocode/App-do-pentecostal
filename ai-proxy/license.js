@@ -48,10 +48,14 @@ async function readRecord(kv, code) {
 
 /**
  * Cria a licença, ou renova a de `code` quando ela existe. Renovar antes de vencer soma
- * 30 dias ao vencimento atual; depois de vencida, conta de agora.
+ * 30 dias ao vencimento atual; depois de vencida, conta de agora. Devolve o plano que ficou valendo.
  */
 export async function grantLicense(kv, { plan, email, code, now = new Date() }) {
   const existing = code ? await readRecord(kv, code) : null;
+  // Vitalício em dia continua Vitalício: um link mensal antigo, pago depois, não pode tirá-lo.
+  if (existing?.plan === 'vitalicio' && !existing.expiresAt && plan !== 'vitalicio') {
+    return { code: existing.code, plan: 'vitalicio', expiresAt: null };
+  }
   const finalCode = existing?.code ?? newLicenseCode();
   let expiresAt = null;
   if (plan !== 'vitalicio') {

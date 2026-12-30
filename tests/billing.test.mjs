@@ -307,6 +307,18 @@ describe('devolução e contestação', () => {
     assert.equal(info.expiresAt, first.expiresAt);
   });
 
+  test('mensal pago depois do Vitalício mostra e mantém o Vitalício, mesmo se devolvido', async () => {
+    const env = makeEnv();
+    const lifetime = await pay(env, { plan: 'vitalicio', email: 'a@b.com' });
+    const monthly = await pay(env, { plan: 'premium', email: 'a@b.com', code: lifetime.code });
+    assert.equal(monthly.plan, 'vitalicio');
+    assert.equal(monthly.expiresAt, null);
+    state.refunded = true;
+    await call('/pay/webhook', { body: aviso(monthly.chargeId), env, key: null, headers });
+    const info = await (await call('/license', { body: { code: lifetime.code }, env })).json();
+    assert.deepEqual(info, { plan: 'vitalicio', expiresAt: null });
+  });
+
   test('devolução avisada duas vezes desconta uma vez só', async () => {
     const env = makeEnv();
     const first = await pay(env, { plan: 'pro', email: 'a@b.com' });
