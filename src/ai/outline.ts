@@ -86,14 +86,15 @@ async function offlineOutline(db: SQLiteDatabase, req: OutlineRequest): Promise<
   // O modelo de temas acha o assunto pelo sentido, mesmo sem palavra-gatilho no título.
   const model = await baseModel(db).catch(() => undefined);
   const groups = await suggestVerses(db, [title, req.notes ?? ''].join('\n'), { model });
-  const pool = groups.flatMap((g) => g.items.map((i) => i.verse));
+  const [chosenBase] = req.baseText ? await resolveReferences(db, [req.baseText]) : [];
+  // O texto base escolhido fica fora dos versículos de apoio, como no esboço da IA.
+  const pool = groups.flatMap((g) => g.items.map((i) => i.verse)).filter((v) => v.id !== chosenBase?.id);
   const main = groups.find((g) => g.kind === 'theme' || g.kind === 'person');
   const person = groups.find((g) => g.kind === 'person');
   // O grupo de um personagem já se chama "Sobre Davi" (e o nome fica com maiúscula).
   const mainTopic =
     main?.kind === 'person' ? main.title.replace(/^Sobre /, '') : (main?.title ?? title).toLowerCase();
 
-  const [chosenBase] = req.baseText ? await resolveReferences(db, [req.baseText]) : [];
   const baseVerse = chosenBase ?? pool.shift() ?? null;
   const take = (n: number) => pool.splice(0, n);
 

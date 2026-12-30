@@ -23,4 +23,11 @@ describe('esboço sem internet', () => {
     const outline = await outlineOf({ title: 'Ansiedade' });
     assert.equal(outline.points[0].title, 'O que a Palavra diz sobre ansiedade e preocupação');
   });
+
+  test('o texto base escolhido não volta como versículo de apoio', async () => {
+    const outline = await outlineOf({ title: 'Ansiedade', baseText: 'Filipenses 4:6' });
+    assert.equal(outline.baseVerse.text.length > 0, true);
+    const support = outline.points.flatMap((p) => p.verses.map((v) => v.id));
+    assert.equal(support.includes(outline.baseVerse.id), false);
+  });
 });
