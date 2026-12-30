@@ -171,7 +171,7 @@ export function useSermonTimer(): SermonTimerValue {
   return ctx;
 }
 
-/** "05:00", "-01:23", "1:00:00". */
+/** "05:00", "1:00:00" ou, quando passou do tempo, "+01:23". */
 export function formatTimer(ms: number): string {
   const negative = ms < 0;
   // Arredonda para cima enquanto há tempo (mostra 05:00 logo no início) e para baixo depois.
