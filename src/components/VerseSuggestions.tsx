@@ -253,7 +253,6 @@ export function VerseSuggestions({
         </Pressable>
       ) : null}
 
-
       {searched && !loading && visible.length === 0 ? (
         <Text style={styles.hint}>
           Não encontramos versículos para este texto. Tente contar um pouco mais.

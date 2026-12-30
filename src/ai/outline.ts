@@ -177,7 +177,6 @@ interface AiPoint {
   versiculos?: unknown;
 }
 
-
 function cleanList(items: unknown): string[] {
   return asList(items).map(asText).filter(Boolean).slice(0, 6);
 }
