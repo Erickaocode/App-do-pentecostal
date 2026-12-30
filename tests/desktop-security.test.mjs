@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -118,5 +119,26 @@ test('Holyrics: só endereços da rede local', () => {
   }
   for (const host of ['8.8.8.8', '172.32.0.1', 'site-malicioso.com', '192.169.0.1', 'evil.local.com', '[2804::1]', '']) {
     assert.equal(isLocalNetworkHost(host), false, host);
+  }
+});
+
+test('conexão que cai no meio da resposta vira erro, não espera para sempre', async () => {
+  const { readLimited } = require('../desktop/security.js');
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Length': 1000 });
+    res.write('começo');
+    setTimeout(() => res.socket.end(), 20);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const answer = new Promise((resolve, reject) => {
+      const req = http.get({ port: server.address().port, host: '127.0.0.1' }, (res) => readLimited(req, res, resolve, reject));
+      req.on('error', reject);
+      setTimeout(() => resolve('travou'), 1000).unref();
+    });
+    await assert.rejects(answer);
+  } finally {
+    server.closeAllConnections();
+    server.close();
   }
 });

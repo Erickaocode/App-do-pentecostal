@@ -131,7 +131,23 @@ function isLocalNetworkHost(hostname) {
   return host === 'localhost' || !host.includes('.') || /\.(local|lan|home)$/.test(host);
 }
 
+/** Respostas da rede local passam de 10 MB? Corta: um servidor estranho não trava o app. */
+const MAX_LOCAL_RESPONSE = 10 * 1024 * 1024;
+
+/** Lê a resposta inteira. Se a conexão cai no meio, o "end" nunca vem: o erro avisa quem espera. */
+function readLimited(req, res, resolve, reject) {
+  let data = '';
+  res.setEncoding('utf8');
+  res.on('data', (chunk) => {
+    data += chunk;
+    if (data.length > MAX_LOCAL_RESPONSE) req.destroy(new Error('Resposta grande demais'));
+  });
+  res.on('error', reject);
+  res.on('end', () => resolve({ status: res.statusCode || 0, body: data }));
+}
+
 module.exports = {
+  readLimited,
   isLocalNetworkHost,
   APP_PORT,
   listenPreferred,
