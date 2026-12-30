@@ -36,7 +36,8 @@ interface BookPattern {
 const JOB_MARK = 'livrodejo';
 
 function normalizeForReferences(text: string): string {
-  return normalize(text.replace(/(^|[^\p{L}])[Jj][óÓ](?![\p{L}])/gu, `$1${JOB_MARK}`));
+  // NFC junta o acento à letra: colado do Mac ou de um PDF, "ó" pode vir como "o" + acento.
+  return normalize(text.normalize('NFC').replace(/(^|[^\p{L}])[Jj][óÓ](?![\p{L}])/gu, `$1${JOB_MARK}`));
 }
 
 /** "1 corintios" também se escreve "1corintios" e "i corintios" (romano é comum em pregações). */

@@ -72,6 +72,8 @@ describe('referências bíblicas no texto', () => {
   test('Jó (com acento) não se confunde com João (Jo)', () => {
     assert.deepEqual(refs('Jó 1:21'), ['Jó 1:21']);
     assert.deepEqual(refs('jo 1:1'), ['Jo 1:1']);
+    // Texto colado do Mac ou de um PDF traz o acento separado da letra.
+    assert.deepEqual(refs('Jó 1:21'.normalize('NFD')), ['Jó 1:21']);
   });
 
   test('nome completo aceita só o capítulo; sigla sozinha não', () => {
