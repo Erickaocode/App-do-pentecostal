@@ -34,14 +34,15 @@ export function toNoteHtml(content: string): string {
   return isHtml(content) ? content : plainToHtml(content);
 }
 
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-};
+/** Num Map, "constructor" e afins não acham nada (num objeto, achariam funções do JavaScript). */
+const ENTITIES = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+]);
 
 /** Texto puro da anotação: para buscar, sugerir versículos e mostrar na lista. */
 export function noteToPlainText(content: string): string {
@@ -58,7 +59,7 @@ export function noteToPlainText(content: string): string {
         // Fora do Unicode (ex.: &#9999999;) o fromCodePoint quebraria a lista e a busca.
         return Number.isFinite(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match;
       }
-      return ENTITIES[code.toLowerCase()] ?? match;
+      return ENTITIES.get(code.toLowerCase()) ?? match;
     })
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
