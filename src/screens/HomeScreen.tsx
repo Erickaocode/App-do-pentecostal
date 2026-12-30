@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBookByAbbrev, getDailyVerse } from '../db/bibleQueries';
 import { useUserDb } from '../db/UserDbProvider';
@@ -123,6 +123,20 @@ export function HomeScreen({ navigation }: Props) {
       };
     }, [load])
   );
+
+  // Voltar do segundo plano não conta como foco. Sem isto, quem deixa o app aberto de um dia
+  // para o outro ficaria com o versículo de ontem e perderia a sequência de dias. Vale em
+  // qualquer aba, porque esta tela continua montada atrás das outras.
+  useEffect(() => {
+    let mounted = true;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load(() => mounted).catch(() => {});
+    });
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, [load]);
 
   function verseRef(): VerseRef | null {
     if (!verseOfDay) return null;
