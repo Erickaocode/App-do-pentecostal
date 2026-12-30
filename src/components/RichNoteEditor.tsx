@@ -65,8 +65,6 @@ interface Props {
 /** Cor "nenhuma": aplicada como cor provisória e depois removida. */
 const NO_COLOR = '#010203';
 
-const BLOCK_TAGS = ['H1', 'H2', 'H3', 'PRE', 'BLOCKQUOTE'];
-
 function plainText(editor: HTMLElement): string {
   return editor.innerText.replace(/ /g, ' ');
 }
