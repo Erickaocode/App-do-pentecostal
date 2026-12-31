@@ -24,6 +24,15 @@ export const bibleVersions: BibleVersion[] = [
     credit:
       'Bíblia Livre © Diego Santos, Mario Sérgio e Marco Teles. Licença CC BY 3.0 BR: creativecommons.org/licenses/by/3.0/br',
   },
+  {
+    id: 'onbv',
+    short: 'ONBV',
+    name: 'Biblica® Open Nova Bíblia Viva',
+    fileName: 'onbv.db',
+    asset: require('../../assets/bible/onbv.db'),
+    credit:
+      'Biblica® Open Nova Bíblia Viva™ © 2007, 2010 Biblica, Inc. “Biblica” é uma marca registrada de Biblica, Inc. Usado com permissão. Licença CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0. Aqui sem as notas de rodapé e os títulos de seção; o original é grátis em www.biblica.com e open.bible.',
+  },
 ];
 
 export const defaultBibleVersion = bibleVersions[0];
