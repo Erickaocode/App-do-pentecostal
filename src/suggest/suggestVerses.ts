@@ -190,6 +190,8 @@ export async function suggestVerses(
     exclude?: { bookAbbrev: string; chapter: number; verse: number };
     /** Modelo de temas (aprendizado de máquina): acha assuntos pelo sentido do texto. */
     model?: NaiveBayesModel;
+    /** Bíblia onde os assuntos são procurados: fixa, eles não mudam com a versão da tela. */
+    themeDb?: SQLiteDatabase;
   } = {}
 ): Promise<SuggestionGroup[]> {
   const ownText = normalize(text);
@@ -199,16 +201,14 @@ export async function suggestVerses(
   const bookName = new Map(books.map((b) => [b.abbrev, b.name]));
   const cited = findReferences(text, books).filter((r) => bookName.has(r.bookAbbrev));
   // Um trecho ("Romanos 2:1-4") conta todos os versículos dele.
-  const citedVerses = await getVersesByRefs(
-    db,
-    cited
-      .filter((r): r is CitedReference & { verse: number } => r.verse !== null)
-      .flatMap((r) => {
-        const refs: Ref[] = [];
-        for (let v = r.verse; v <= (r.endVerse ?? r.verse); v += 1) refs.push([r.bookAbbrev, r.chapter, v]);
-        return refs;
-      })
-  );
+  const citedRefs = cited
+    .filter((r): r is CitedReference & { verse: number } => r.verse !== null)
+    .flatMap((r) => {
+      const refs: Ref[] = [];
+      for (let v = r.verse; v <= (r.endVerse ?? r.verse); v += 1) refs.push([r.bookAbbrev, r.chapter, v]);
+      return refs;
+    });
+  const citedVerses = await getVersesByRefs(db, citedRefs);
 
   // Nunca sugere o versículo da própria anotação nem os que a pessoa já citou.
   const used = new Set<string>(citedVerses.map((v) => refKey(v.book_abbrev, v.chapter, v.verse)));
@@ -243,7 +243,9 @@ export async function suggestVerses(
 
   // 1. Temas e personagens. O texto dos versículos citados também conta aqui
   //    (citar Salmos 23:4 já fala de medo), mas o que a pessoa escreveu vem primeiro.
-  const topicText = ` ${normalize([text, ...citedVerses.map((v) => v.text)].join(' '))} `;
+  const { themeDb = db } = options;
+  const themeVerses = themeDb === db ? citedVerses : await getVersesByRefs(themeDb, citedRefs);
+  const topicText = ` ${normalize([text, ...themeVerses.map((v) => v.text)].join(' '))} `;
   const found = findTopics(topicText);
   if (options.model) found.push(...guessedTopics(options.model, text, new Set(found.map((t) => t.key))));
   const topics = found.slice(0, MAX_TOPIC_GROUPS);
