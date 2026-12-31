@@ -6,6 +6,8 @@ export interface BibleVersion {
   /** Nome do arquivo do banco no aparelho. */
   fileName: string;
   asset: number;
+  /** Autores e licença do texto: as licenças abertas exigem mostrar isto no app. */
+  credit: string;
 }
 
 /**
@@ -19,6 +21,8 @@ export const bibleVersions: BibleVersion[] = [
     name: 'Bíblia Livre',
     fileName: 'blivre.db',
     asset: require('../../assets/bible/blivre.db'),
+    credit:
+      'Bíblia Livre © Diego Santos, Mario Sérgio e Marco Teles. Licença CC BY 3.0 BR: creativecommons.org/licenses/by/3.0/br',
   },
 ];
 
