@@ -29,7 +29,7 @@ PRIVACIDADE
 
 O app não pede cadastro, não exibe anúncios e não coleta nenhum dado pessoal. Seus favoritos, grifos e anotações ficam apenas no seu aparelho.
 
-Texto bíblico: Bíblia Livre.
+Textos bíblicos: Bíblia Livre (CC BY 3.0 BR) e Biblica® Open Nova Bíblia Viva™ © 2007, 2010 Biblica, Inc. (CC BY-SA 4.0).
 
 ## Palavras-chave (até 100 caracteres, separadas por vírgula)
 
@@ -53,7 +53,7 @@ Não repita palavras do nome do app: a App Store já indexa o nome.
 - **Criptografia:** o app não usa criptografia própria. Já está declarado no `app.json` (`ITSAppUsesNonExemptEncryption: false`).
 - **Classificação etária:** responda "Não" para todos os itens do questionário. O resultado esperado é 4+.
 - **Acesso ao app:** todas as funções ficam disponíveis sem login, então não é preciso informar conta de teste.
-- **Direitos de conteúdo:** o app usa o texto da Bíblia Livre, que tem licença livre.
+- **Direitos de conteúdo:** o app usa os textos da Bíblia Livre (CC BY 3.0 BR) e da Biblica® Open Nova Bíblia Viva™ (CC BY-SA 4.0), que têm licença livre.
 
 ## Imagens necessárias
 
