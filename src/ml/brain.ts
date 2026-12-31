@@ -20,11 +20,14 @@ import { tokenize } from './tokenize';
  */
 const FEEDBACK_KEY = 'mlFeedback';
 
-/** Modelo base por Bíblia (o texto dos versículos-chave muda com a versão). */
+/** Modelo base por Bíblia. O app usa sempre a versão padrão (`themeDb`), para os temas não oscilarem. */
 const baseCache = new WeakMap<SQLiteDatabase, Promise<NaiveBayesModel>>();
 const feedbackCache = new WeakMap<SQLiteDatabase, Promise<FeedbackState>>();
-/** Modelo pessoal pronto, refeito só quando o registro ganha exemplos novos. */
-const personalCache = new WeakMap<FeedbackState, { examples: number; model: NaiveBayesModel }>();
+/** Modelo pessoal pronto, refeito quando o registro ganha exemplos novos ou o modelo base muda. */
+const personalCache = new WeakMap<
+  FeedbackState,
+  { base: NaiveBayesModel; examples: number; model: NaiveBayesModel }
+>();
 
 async function buildBase(bibleDb: SQLiteDatabase): Promise<NaiveBayesModel> {
   const verseTexts: Record<string, string[]> = {};
@@ -80,9 +83,9 @@ export async function themeModel(bibleDb: SQLiteDatabase, userDb: SQLiteDatabase
   const [base, feedback] = await Promise.all([baseModel(bibleDb), loadFeedback(userDb)]);
   if (feedback.examples.length === 0) return base;
   const cached = personalCache.get(feedback);
-  if (cached && cached.examples === feedback.examples.length) return cached.model;
+  if (cached && cached.base === base && cached.examples === feedback.examples.length) return cached.model;
   const model = personalize(base, feedback.examples);
-  personalCache.set(feedback, { examples: feedback.examples.length, model });
+  personalCache.set(feedback, { base, examples: feedback.examples.length, model });
   return model;
 }
 
