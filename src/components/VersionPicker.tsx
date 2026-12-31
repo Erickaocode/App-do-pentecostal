@@ -58,6 +58,7 @@ export function VersionPicker() {
                 </Pressable>
               );
             })}
+            <Text style={styles.credit}>{version.credit}</Text>
           </Pressable>
         </Pressable>
       </Modal>
@@ -110,5 +111,6 @@ function createStyles(colors: ThemeColors) {
     },
     badgeText: { fontSize: 12, fontWeight: '800', color: colors.primary },
     optionName: { flex: 1, fontSize: 15, color: colors.textPrimary, fontWeight: '600' },
+    credit: { fontSize: 11, lineHeight: 16, color: colors.textSecondary, marginTop: 4 },
   });
 }
