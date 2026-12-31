@@ -25,6 +25,13 @@ O código fica em `src/ml/`.
 3. Com a IA na nuvem, os temas encontrados e o tipo da anotação vão como dica no pedido (`ai/suggestPrompt.ts`).
 4. Inserir um versículo chama `notePicked`: o texto vira exemplo (só os atributos) e o modelo pessoal muda.
 
+## Mais de uma versão da Bíblia
+
+Os assuntos são sempre procurados na versão padrão (`themeDb`, a Bíblia Livre), mesmo com outra na
+tela; só o texto mostrado e a busca por palavras usam a versão escolhida. Medido em 31/dez/2026,
+comparando Bíblia Livre e ONBV: antes, os temas do modelo mudavam em 49 de 252 frases e os das
+citações em 168 de 272; agora, em nenhuma. O teste é `tests/ai-versions.test.mjs`.
+
 ## Privacidade
 
 - O registro guarda temas, chaves de versículos e atributos (palavras soltas), **nunca o texto inteiro**.
