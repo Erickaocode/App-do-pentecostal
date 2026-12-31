@@ -2,6 +2,7 @@ import { Asset } from 'expo-asset';
 import * as SQLite from 'expo-sqlite';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { assetHash } from '../bible/assetHash';
 import { bibleVersions, defaultBibleVersion, findBibleVersion, type BibleVersion } from '../bible/versions';
 import { useUserDb } from '../db/UserDbProvider';
 import { getSetting, setSetting } from '../db/userQueries';
@@ -28,11 +29,19 @@ async function openVersion(
   userDb: SQLite.SQLiteDatabase
 ): Promise<SQLite.SQLiteDatabase> {
   const key = `bibleAsset:${version.id}`;
-  const hash = Asset.fromModule(version.asset).hash ?? null;
+  const hash = assetHash(Asset.fromModule(version.asset));
   const copied = hash ? await getSetting(userDb, key).catch(() => null) : null;
   const forceOverwrite = !!hash && copied !== hash;
-  await SQLite.importDatabaseFromAssetAsync(version.fileName, { assetId: version.asset, forceOverwrite });
-  if (forceOverwrite && hash) await setSetting(userDb, key, hash).catch(() => {});
+  const copy = (overwrite: boolean) =>
+    SQLite.importDatabaseFromAssetAsync(version.fileName, { assetId: version.asset, forceOverwrite: overwrite });
+  try {
+    await copy(forceOverwrite);
+    if (forceOverwrite && hash) await setSetting(userDb, key, hash).catch(() => {});
+  } catch (e) {
+    if (!forceOverwrite) throw e;
+    // Sem internet no navegador: fica a cópia que já existe e o app tenta de novo na próxima vez.
+    await copy(false);
+  }
   return SQLite.openDatabaseAsync(version.fileName);
 }
 
