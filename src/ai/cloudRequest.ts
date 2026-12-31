@@ -5,7 +5,7 @@ export type AiTask =
   | { name: 'suggest'; input: { text: string; intent?: string | null; profile?: string; themeHints?: string[] } }
   | {
       name: 'outline';
-      input: { title: string; baseText?: string; notes?: string; style?: string; profile?: string; hints?: string[] };
+      input: { title: string; baseText?: string; notes?: string; style?: string; profile?: string; hints?: string[]; bible?: string; baseVerse?: string };
     };
 
 /** Corpo do POST /chat: com tarefa, só a tarefa (formato novo); sem, as mensagens prontas. */
