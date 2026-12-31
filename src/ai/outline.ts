@@ -46,6 +46,8 @@ export interface OutlineRequest {
   style?: string;
   /** Perfil do quiz "Sua jornada": a IA ajusta linguagem e profundidade (opcional). */
   profile?: string;
+  /** Nome da versão da Bíblia na tela, para a IA explicar as palavras que a pessoa lê (opcional). */
+  bible?: string;
 }
 
 /** Mesmo formato das citações inseridas pelas sugestões (as sugestões ignoram essas linhas). */
@@ -81,11 +83,15 @@ export async function resolveReferences(
 // Modo básico (sem IA): usa os temas e personagens que o app já conhece.
 // ---------------------------------------------------------------------------
 
-async function offlineOutline(db: SQLiteDatabase, req: OutlineRequest): Promise<SermonOutline> {
+async function offlineOutline(
+  db: SQLiteDatabase,
+  req: OutlineRequest,
+  themeDb: SQLiteDatabase
+): Promise<SermonOutline> {
   const title = req.title.trim();
   // O modelo de temas acha o assunto pelo sentido, mesmo sem palavra-gatilho no título.
-  const model = await baseModel(db).catch(() => undefined);
-  const groups = await suggestVerses(db, [title, req.notes ?? ''].join('\n'), { model });
+  const model = await baseModel(themeDb).catch(() => undefined);
+  const groups = await suggestVerses(db, [title, req.notes ?? ''].join('\n'), { model, themeDb });
   const [chosenBase] = req.baseText ? await resolveReferences(db, [req.baseText]) : [];
   // O texto base escolhido fica fora dos versículos de apoio, como no esboço da IA.
   const pool = groups.flatMap((g) => g.items.map((i) => i.verse)).filter((v) => v.id !== chosenBase?.id);
@@ -184,17 +190,21 @@ function cleanList(items: unknown): string[] {
 async function aiOutline(
   db: SQLiteDatabase,
   engine: AiEngine,
-  req: OutlineRequest
+  req: OutlineRequest,
+  themeDb: SQLiteDatabase
 ): Promise<SermonOutline> {
   // Versículos do modo básico entram como dica: ajudam modelos pequenos a acertar referências.
-  const model = await baseModel(db).catch(() => undefined);
-  const hints = (await suggestVerses(db, req.title, { model }).catch(() => []))
+  const model = await baseModel(themeDb).catch(() => undefined);
+  const hints = (await suggestVerses(db, req.title, { model, themeDb }).catch(() => []))
     .flatMap((g) => g.items.map((i) => i.verse))
     .slice(0, 8);
+  // O texto base na versão da tela: o estudo explica as palavras que a pessoa vai ler.
+  const [chosen] = req.baseText ? await resolveReferences(db, [req.baseText]) : [];
+  const baseVerse = chosen ? citation(chosen) : undefined;
 
   const answer = await aiChat(
     engine,
-    buildOutlineMessages({ ...req, hints: hints.map(verseLabel) }),
+    buildOutlineMessages({ ...req, baseVerse, hints: hints.map(verseLabel) }),
     {
       json: true,
       temperature: 0.7,
@@ -206,6 +216,8 @@ async function aiOutline(
           notes: req.notes?.slice(0, 1500),
           style: req.style?.slice(0, 2400),
           profile: req.profile,
+          bible: req.bible,
+          baseVerse,
           hints: hints.map(verseLabel),
         },
       },
@@ -258,17 +270,19 @@ async function aiOutline(
 export async function generateOutline(
   db: SQLiteDatabase,
   req: OutlineRequest,
-  engine: AiEngine | null
+  engine: AiEngine | null,
+  /** Bíblia usada para achar os assuntos (a mesma em qualquer versão da tela). */
+  themeDb: SQLiteDatabase = db
 ): Promise<{ outline: SermonOutline; warning?: string }> {
   if (engine) {
     try {
-      return { outline: await aiOutline(db, engine, req) };
+      return { outline: await aiOutline(db, engine, req, themeDb) };
     } catch {
       // Sem aviso: se a nuvem não responder, o esboço do aparelho entra em silêncio.
-      return { outline: await offlineOutline(db, req) };
+      return { outline: await offlineOutline(db, req, themeDb) };
     }
   }
-  return { outline: await offlineOutline(db, req) };
+  return { outline: await offlineOutline(db, req, themeDb) };
 }
 
 /**
