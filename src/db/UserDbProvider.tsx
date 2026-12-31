@@ -2,10 +2,11 @@ import * as SQLite from 'expo-sqlite';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
+import { shiftPsalm46 } from './migrations';
 
 const UserDbContext = createContext<SQLite.SQLiteDatabase | null>(null);
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /**
  * Configurações por conexão: precisam rodar toda vez que o banco é aberto, não só na criação.
@@ -75,6 +76,8 @@ async function initUserDatabase(db: SQLite.SQLiteDatabase) {
 
       PRAGMA user_version = ${SCHEMA_VERSION};
     `);
+    // Banco novo (versão 0) não tem nada para acertar.
+    if (currentVersion > 0 && currentVersion < 3) await shiftPsalm46(db);
   });
 }
 
