@@ -37,6 +37,8 @@ export function buildTaskMessages(task, input) {
       style: text(input.style, 2400),
       profile: text(input.profile, 2000),
       hints: list(input.hints, 8, 60),
+      bible: text(input.bible, 60),
+      baseVerse: text(input.baseVerse, 700),
     });
   }
   return null;
