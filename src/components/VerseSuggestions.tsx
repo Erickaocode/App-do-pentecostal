@@ -4,7 +4,7 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from '
 import { aiSuggestVerses } from '../ai/aiSuggest';
 import type { AiEngine } from '../ai/engine';
 import { canUseCloudSuggestion, recordCloudSuggestion } from '../ai/usage';
-import { useBibleDb } from '../context/BibleContext';
+import { useBible } from '../context/BibleContext';
 import { confidentTheme, loadFeedback, notePicked, noteShown, themeModel } from '../ml/brain';
 import { detectIntent, INTENT_LABEL } from '../ml/intent';
 import { rankGroups, rankThemeGroups, verseKey } from '../ml/rank';
@@ -82,7 +82,7 @@ export function VerseSuggestions({
   suggestSignal = 0,
   prepareAi,
 }: Props) {
-  const db = useBibleDb();
+  const { db, themeDb } = useBible();
   const userDb = useUserDb();
   const { plan } = usePlan();
   const { guidance } = useProfile();
@@ -114,9 +114,9 @@ export function VerseSuggestions({
     setLoading(true);
     try {
       // Modelo de temas ajustado para a pessoa; se falhar, as sugestões seguem sem ele.
-      const model = await themeModel(db, userDb).catch(() => undefined);
+      const model = await themeModel(themeDb, userDb).catch(() => undefined);
       const feedback = await loadFeedback(userDb).catch(() => null);
-      const raw = await suggestVerses(db, text, { exclude, model });
+      const raw = await suggestVerses(db, text, { exclude, model, themeDb });
       // Sobem os versículos que a pessoa costuma inserir e os temas que ela mais aproveita.
       const found = feedback ? rankThemeGroups(rankGroups(raw, feedback), feedback) : raw;
       // Uma busca antiga que termina depois não pode substituir a mais recente.
@@ -184,7 +184,7 @@ export function VerseSuggestions({
       group.kind === 'theme'
         ? Promise.resolve(group.title)
         : group.kind === 'ai'
-          ? confidentTheme(db, userDb, text).catch(() => undefined)
+          ? confidentTheme(themeDb, userDb, text).catch(() => undefined)
           : Promise.resolve(undefined);
     theme.then((t) => notePicked(userDb, verseKey(verse), t, text)).catch(() => {});
   }
