@@ -11,7 +11,7 @@ import {
   verseLabel,
   type SermonOutline,
 } from '../ai/outline';
-import { useBibleDb } from '../context/BibleContext';
+import { useBible } from '../context/BibleContext';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme } from '../context/ThemeContext';
 import { useUserDb } from '../db/UserDbProvider';
@@ -50,7 +50,7 @@ export function SermonOutlinePanel({
   loadStyleSamples,
   onTypingChange,
 }: Props) {
-  const db = useBibleDb();
+  const { db, themeDb, version } = useBible();
   const { guidance } = useProfile();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -106,8 +106,10 @@ export function SermonOutlinePanel({
           notes: noteText,
           style,
           profile: guidance,
+          bible: version.name,
         },
-        ready
+        ready,
+        themeDb
       );
       if (current !== request.current) return;
       setOutline(result.outline);
