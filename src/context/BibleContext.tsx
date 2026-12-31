@@ -13,6 +13,8 @@ const SETTING_KEY = 'bibleVersion';
 
 interface BibleContextValue {
   db: SQLite.SQLiteDatabase;
+  /** Sempre a versão padrão: a IA acha os assuntos nela, para não mudarem com a tradução. */
+  themeDb: SQLite.SQLiteDatabase;
   version: BibleVersion;
   versions: BibleVersion[];
   setVersion: (id: string) => Promise<void>;
@@ -53,9 +55,7 @@ export function BibleProvider({
   fallback: React.ReactNode;
 }) {
   const userDb = useUserDb();
-  const [current, setCurrent] = useState<{ version: BibleVersion; db: SQLite.SQLiteDatabase } | null>(
-    null
-  );
+  const [current, setCurrent] = useState<Pick<BibleContextValue, 'version' | 'db' | 'themeDb'> | null>(null);
   const [error, setError] = useState<Error | null>(null);
   // Cada versão é aberta uma vez só; trocar de volta para ela é instantâneo.
   const opened = useRef(new Map<string, Promise<SQLite.SQLiteDatabase>>());
@@ -69,6 +69,12 @@ export function BibleProvider({
     }
     return promise;
   }, [userDb]);
+
+  /** Se a versão padrão não abrir, a IA usa a que está na tela. */
+  const openThemeDb = useCallback(
+    (db: SQLite.SQLiteDatabase) => open(defaultBibleVersion).catch(() => db),
+    [open]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -84,14 +90,15 @@ export function BibleProvider({
         version = defaultBibleVersion;
         db = await open(version);
       }
-      if (!cancelled) setCurrent({ version, db });
+      const themeDb = await openThemeDb(db);
+      if (!cancelled) setCurrent({ version, db, themeDb });
     })().catch((e) => {
       if (!cancelled) setError(e as Error);
     });
     return () => {
       cancelled = true;
     };
-  }, [userDb, open]);
+  }, [userDb, open, openThemeDb]);
 
   // Trocando de versão rápido, vale a última escolha, mesmo que outra termine de abrir depois.
   const switchRequest = useRef(0);
@@ -103,14 +110,15 @@ export function BibleProvider({
       const request = ++switchRequest.current;
       try {
         const db = await open(version);
+        const themeDb = await openThemeDb(db);
         if (request !== switchRequest.current) return;
-        setCurrent({ version, db });
+        setCurrent({ version, db, themeDb });
         await setSetting(userDb, SETTING_KEY, version.id);
       } catch {
         showMessage('Não foi possível abrir esta versão', 'Tente novamente.');
       }
     },
-    [userDb, open]
+    [userDb, open, openThemeDb]
   );
 
   const value = useMemo<BibleContextValue | null>(
