@@ -25,7 +25,7 @@ PRIVACIDADE
 
 O app não pede cadastro, não exibe anúncios e não coleta nenhum dado pessoal. Seus favoritos, grifos e anotações ficam apenas no seu aparelho.
 
-Texto bíblico: Bíblia Livre.
+Textos bíblicos: Bíblia Livre (CC BY 3.0 BR) e Biblica® Open Nova Bíblia Viva™ © 2007, 2010 Biblica, Inc. (CC BY-SA 4.0).
 
 ## Categoria
 
