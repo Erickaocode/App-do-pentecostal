@@ -69,7 +69,7 @@ function streakMessage(streak: number): string {
 }
 
 export function HomeScreen({ navigation }: Props) {
-  const { db, version } = useBible();
+  const { db, themeDb, version } = useBible();
   const userDb = useUserDb();
   const { colors, scheme, toggleScheme } = useTheme();
   const { profile } = useProfile();
@@ -362,7 +362,7 @@ export function HomeScreen({ navigation }: Props) {
         <Ionicons name="arrow-forward" size={20} color={colors.primary} />
       </Pressable>
 
-      <TopicsCard bibleDb={db} refreshKey={visits} />
+      <TopicsCard bibleDb={themeDb} refreshKey={visits} />
 
       <View style={styles.shortcuts}>
         {shortcuts.map((item) => (
