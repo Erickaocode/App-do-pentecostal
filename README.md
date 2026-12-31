@@ -111,7 +111,7 @@ Leia a [política de privacidade completa](https://erickaocode.github.io/App-do-
 
 - **[Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/)** + **React Native 0.86** + **React 19**, em TypeScript
 - **[expo-sqlite](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/)** com dois bancos:
-  - `blivre.db`: o texto bíblico, só leitura, que vai junto com o app
+  - `blivre.db` e `onbv.db`: os textos bíblicos, só leitura, que vão junto com o app
   - `userdata.db`: os dados da pessoa (grifos, favoritos, anotações, preferências e sequência de dias)
 - **React Navigation 7**: abas na parte de baixo e pilhas de telas
 - **react-native-web**: a mesma base de código roda no navegador
@@ -139,7 +139,7 @@ app/
 │   ├── holyrics/          # Cliente do API Server do Holyrics
 │   ├── navigation/        # Abas, pilhas e tipos de rotas
 │   └── utils/             # Datas e avisos/confirmações que funcionam também na web
-├── assets/               # Ícones do app (iPhone, Android, abertura) e bible/blivre.db
+├── assets/               # Ícones do app (iPhone, Android, abertura) e bible/ (textos bíblicos)
 ├── ai-proxy/              # Ponte do EKS AI (Cloudflare Worker)
 ├── scripts/               # export-pwa.js e modelo do service worker do app web
 ├── web/
@@ -292,7 +292,8 @@ Depois de criar a release no GitHub com os arquivos (APK, instalador do Windows 
 
 ## 🙏 Créditos
 
-- Texto bíblico: **Bíblia Livre**
+- Texto bíblico: **Bíblia Livre** © Diego Santos, Mario Sérgio e Marco Teles ([CC BY 3.0 BR](https://creativecommons.org/licenses/by/3.0/br/))
+- Texto bíblico: **Biblica® Open Nova Bíblia Viva™** © 2007, 2010 Biblica, Inc. ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). “Biblica” é uma marca registrada de Biblica, Inc. Usado com permissão. O app usa o texto sem as notas de rodapé e os títulos de seção; o original é grátis em [biblica.com](https://www.biblica.com) e [open.bible](https://open.bible). O banco `onbv.db` segue a mesma licença
 - Ícones: [Ionicons](https://ionic.io/ionicons), via `@expo/vector-icons`
 - Integração de projeção: [Holyrics](https://holyrics.com.br) (API Server)
 - IA do EKS AI: [Google Gemini](https://ai.google.dev), com [Ollama](https://ollama.com) como opção local
